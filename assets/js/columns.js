@@ -26,7 +26,7 @@ export function toColumns(rows, { dictFields = [], listFields = [], only = null,
     const filled = col.reduce((s, v) => s + (isNil(v) ? 0 : 1), 0);
     if (!filled) continue;
     // Mostly empty: only the filled ones, with their position.
-    cols[k] = filled < rows.length / 4 ? { sparse: col.flatMap((v, i) => (isNil(v) ? [] : [[i, v]])) } : col;
+    cols[k] = filled * 4 <= rows.length ? { sparse: col.flatMap((v, i) => (isNil(v) ? [] : [[i, v]])) } : col;
   }
   return { count: rows.length, dict, cols };
 }
