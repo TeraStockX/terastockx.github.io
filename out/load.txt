@@ -1,0 +1,48 @@
+== https://terastockx.com/
+load 976 ms, first company row 2308 ms, network idle 2878 ms, 38 requests, 694 KB transferred
+   464 KB gzip  /data/index.json
+    53 KB gzip  /assets/js/app.js
+    48 KB       /s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2
+    21 KB gzip  /assets/js/i18n/en.js
+    19 KB       /assets/img/icons/icon-192.png
+    17 KB gzip  /assets/js/scoring.js
+    16 KB gzip  /assets/css/style.css
+     9 KB gzip  /assets/js/portfolio.js
+     4 KB gzip  /assets/js/charts.js
+     3 KB gzip  /assets/js/search.js
+     3 KB gzip  /assets/js/i18n/index.js
+     3 KB gzip  /assets/js/ai.js
+     3 KB gzip  /data/pulse.json
+     2 KB       /data/logos/ITRN.webp
+== https://terastockx.com/#/news
+load 921 ms, first company row 2231 ms, network idle 2810 ms, 25 requests, 670 KB transferred
+   464 KB gzip  /data/index.json
+    53 KB gzip  /assets/js/app.js
+    48 KB       /s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2
+    21 KB gzip  /assets/js/i18n/en.js
+    17 KB gzip  /assets/js/scoring.js
+    16 KB gzip  /assets/css/style.css
+    15 KB gzip  /data/news.json
+     9 KB gzip  /assets/js/portfolio.js
+     4 KB gzip  /assets/js/charts.js
+     3 KB gzip  /assets/js/search.js
+     3 KB gzip  /assets/js/i18n/index.js
+     3 KB gzip  /assets/js/ai.js
+     3 KB gzip  /data/pulse.json
+     2 KB       /data/logos/BBDO.webp
+== https://terastockx.com/#/portfolio
+load 909 ms, first company row 120910 ms, network idle 120911 ms, 20 requests, 828 KB transferred
+   464 KB gzip  /data/index.json
+   176 KB gzip  /data/etfs.json
+    53 KB gzip  /assets/js/app.js
+    48 KB       /s/inter/v20/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2
+    21 KB gzip  /assets/js/i18n/en.js
+    17 KB gzip  /assets/js/scoring.js
+    16 KB gzip  /assets/css/style.css
+     9 KB gzip  /assets/js/portfolio.js
+     5 KB gzip  /data/ucits.json
+     4 KB gzip  /assets/js/charts.js
+     3 KB gzip  /assets/js/search.js
+     3 KB gzip  /assets/js/i18n/index.js
+     3 KB gzip  /assets/js/ai.js
+     1 KB gzip  /assets/js/screens.js
