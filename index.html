@@ -37,7 +37,18 @@
   <script>
     // The company list and its prices are fetched at once, while the code loads (assets/js/app.js takes them);
     // the page's language file too.
-    try { window.__tsxPre = { list: fetch("data/list.json", { cache: "no-cache" }), quotes: fetch("data/quotes.json", { cache: "no-cache" }) }; } catch (e) {}
+    // A returning visitor has the list in the browser (assets/js/app.js checks it is still current) and needs only
+    // the prices, except during the US session (9:30-16:00 New York time), when the scores move with the prices.
+    try {
+      var tsxKept = null; try { tsxKept = localStorage.getItem("tsx-list-hash"); } catch (e) {}
+      var tsxSession = true;
+      try {
+        var tsxP = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).forEach(function (x) { tsxP[x.type] = x.value; });
+        var tsxM = +tsxP.hour * 60 + +tsxP.minute;
+        tsxSession = tsxP.weekday !== "Sat" && tsxP.weekday !== "Sun" && tsxM >= 560 && tsxM <= 1000;
+      } catch (e) {}
+      window.__tsxPre = { quotes: fetch("data/quotes.json", { cache: "no-cache" }), list: tsxKept && !tsxSession ? null : fetch("data/list.json", { cache: "no-cache" }) };
+    } catch (e) {}
     try {
       var tsxLang = localStorage.getItem("tsx-lang");
       if (tsxLang && tsxLang !== "en" && /^[a-z]{2,3}$/.test(tsxLang)) { var tsxL = document.createElement("link"); tsxL.rel = "modulepreload"; tsxL.href = "assets/js/i18n/" + tsxLang + ".js"; document.head.appendChild(tsxL); }

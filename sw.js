@@ -1,7 +1,8 @@
 // TeraStockX service worker: makes the site installable and usable offline.
 // Network first for everything, so code and data are always current when online;
 // the cache is only a fallback (offline, or a failed request).
-const CACHE = "tsx-v15";
+const CACHE = "tsx-v16";
+const KEEP = ["tsx-list"]; // the company list kept by the page (assets/js/app.js)
 const SHELL = [
   "./", "index.html", "manifest.webmanifest",
   "assets/css/style.css",
@@ -15,7 +16,7 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", (e) => {

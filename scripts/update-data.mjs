@@ -998,16 +998,18 @@ async function buildIndex({ snapshot = false } = {}) {
 }
 
 // The company list and the fund list as the site reads them (assets/js/columns.js): the list without prices
-// (data/list.json: the same file all day unless a company files, so browsers keep it), the prices
-// (data/quotes.json) and the funds (data/etf-list.json). About a third smaller than index.json and etfs.json,
-// which stay for the scripts.
+// (data/list.json: the same all day unless a company files), the prices (data/quotes.json, which names the
+// list by its content: browsers keep the list and download it again only when it changed) and the funds
+// (data/etf-list.json). About a third smaller than index.json and etfs.json, which stay for the scripts.
 function writeSiteLists(index, etfData) {
   const cs = index.companies;
   const id = createHash("sha1").update(cs.map((c) => c.t).join(",")).digest("hex").slice(0, 12);
   const list = toColumns(cs, { dictFields: ["s", "ex", "i", "d", "o", "pf", "cur", "cl"], listFields: ["st", "cf"], skip: LIVE_FIELDS });
-  writeFileSync(join(DATA, "list.json"), JSON.stringify({ v: 1, id, engineVersion: index.engineVersion, scoreKeys: index.scoreKeys, ...list }) + "\n");
+  const body = { v: 1, id, engineVersion: index.engineVersion, scoreKeys: index.scoreKeys, ...list };
+  const listHash = createHash("sha1").update(JSON.stringify(body)).digest("hex").slice(0, 16);
+  writeFileSync(join(DATA, "list.json"), JSON.stringify({ ...body, hash: listHash }) + "\n");
   const quotes = toColumns(cs, { only: LIVE_FIELDS, round: roundLive, dictFields: ["xs"] });
-  writeFileSync(join(DATA, "quotes.json"), JSON.stringify({ v: 1, id, generated: index.generated, ...quotes }) + "\n");
+  writeFileSync(join(DATA, "quotes.json"), JSON.stringify({ v: 1, id, listHash, generated: index.generated, ...quotes }) + "\n");
   const { etfs = [], ...meta } = etfData;
   writeFileSync(join(DATA, "etf-list.json"), JSON.stringify({ v: 1, ...meta, ...toColumns(etfs, { dictFields: ["ex"], round: roundLive }) }) + "\n");
 }

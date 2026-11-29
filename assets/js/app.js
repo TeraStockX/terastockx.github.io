@@ -16,15 +16,37 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // ---------- Data ----------
 
 let indexCache = null;
-// The company list: data/list.json (kept by the browser while unchanged) with the prices of data/quotes.json
-// (both fetched by index.html as soon as the page starts), or data/index.json.
+// The company list: data/list.json with the prices of data/quotes.json (fetched by index.html as soon as the
+// page starts), or data/index.json. The list is kept in the browser under the name the prices give it
+// (listHash): a returning visitor downloads it again only when it changed (scores, a company's filing).
+const LIST_CACHE = "tsx-list";
+async function cachedList(hash) {
+  try { if (!hash || !("caches" in window)) return null; const r = await (await caches.open(LIST_CACHE)).match(`list-${hash}`); return r ? await r.json() : null; } catch { return null; }
+}
+async function keepList(hash, text) {
+  try {
+    if (!("caches" in window)) return;
+    const c = await caches.open(LIST_CACHE);
+    for (const k of await c.keys()) await c.delete(k);
+    await c.put(`list-${hash}`, new Response(text, { headers: { "content-type": "application/json" } }));
+    localStorage.setItem("tsx-list-hash", hash);
+  } catch {}
+}
 async function loadSplitIndex() {
   try {
     const pre = window.__tsxPre || {};
     window.__tsxPre = null;
-    const [lr, qr] = await Promise.all([pre.list || fetch("data/list.json", { cache: "no-cache" }), pre.quotes || fetch("data/quotes.json", { cache: "no-cache" })]);
-    if (!lr.ok || !qr.ok) return null;
-    const [list, quotes] = await Promise.all([lr.json(), qr.json()]);
+    const qr = await (pre.quotes || fetch("data/quotes.json", { cache: "no-cache" }));
+    if (!qr.ok) return null;
+    const quotes = await qr.json();
+    let list = await cachedList(quotes.listHash);
+    if (!list) {
+      const lr = await (pre.list || fetch("data/list.json", { cache: "no-cache" }));
+      if (!lr.ok) return null;
+      const text = await lr.text();
+      list = JSON.parse(text);
+      if (quotes.listHash && list.hash === quotes.listHash) keepList(list.hash, text);
+    }
     if (!list.id || list.id !== quotes.id) return null;
     return { generated: quotes.generated, engineVersion: list.engineVersion, scoreKeys: list.scoreKeys, count: list.count, companies: fromColumns(quotes, fromColumns(list)) };
   } catch {

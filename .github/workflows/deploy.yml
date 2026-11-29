@@ -149,10 +149,6 @@ jobs:
           git commit -qm "Adatfrissítés: $(date -u +%Y-%m-%d)"
           git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" data
 
-      # Unchanged files keep their version (ETag) on GitHub Pages, so browsers keep their copies.
-      - name: Fájlok dátuma a tartalmukból
-        run: node scripts/stable-mtimes.mjs .
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

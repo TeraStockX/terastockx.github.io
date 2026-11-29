@@ -92,10 +92,6 @@ jobs:
         with:
           path: ${{ runner.temp }}/overlay
           key: intraday-${{ github.run_id }}
-      # Unchanged files keep their version (ETag) on GitHub Pages, so browsers keep their copies.
-      - name: Fájlok dátuma a tartalmukból
-        if: steps.busy.outputs.skip != 'true'
-        run: node scripts/stable-mtimes.mjs .
       - uses: actions/upload-pages-artifact@v3
         if: steps.busy.outputs.skip != 'true'
         with:
