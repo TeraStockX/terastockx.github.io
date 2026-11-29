@@ -31,6 +31,16 @@ const { chromium, devices } = require("playwright");
   await visit("returning visit", () => page.reload({ waitUntil: "load", timeout: 120000 }));
   await page.waitForTimeout(1500);
   await visit("returning visit 2", () => page.reload({ waitUntil: "load", timeout: 120000 }));
+  // After a new deploy every file has a new version (GitHub Pages): the browser's copies no longer count,
+  // only the list kept by the page. Emptying the HTTP cache gives the same situation.
+  await page.waitForTimeout(1500);
+  await cdp.send("Network.clearBrowserCache");
+  await visit("returning visit after a new deploy", () => page.reload({ waitUntil: "load", timeout: 120000 }));
+  // The same without the kept list (as before this change).
+  await page.waitForTimeout(1500);
+  await cdp.send("Network.clearBrowserCache");
+  await page.evaluate(async () => { localStorage.removeItem("tsx-list-hash"); await caches.delete("tsx-list"); });
+  await visit("same, without the kept list", () => page.reload({ waitUntil: "load", timeout: 120000 }));
   const q = await (await fetch(url + "data/quotes.json", { cache: "no-store" })).json();
   console.log("quotes listHash", q.listHash, "generated", q.generated, "errors", JSON.stringify(errs));
   await b.close();
