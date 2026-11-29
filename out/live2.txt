@@ -1,0 +1,6 @@
+first visit: first company row 1740 ms, 44 requests (0 not modified), 627 KB
+repeat visit: first company row 9 ms, 0 requests (0 not modified), 0 KB
+rebalance: Eladás: 15 db (1 811 028 Ft) · Utána 21,4% | Eladás: 2 db (451 694 Ft) · Utána 21,3% | Vétel: 5 db (829 996 Ft) · Utána 17,6% | Vétel: 31 db (1 019 278 Ft) · Utána 19,8% | Vétel: 8 db (405 492 Ft) · Utána 19,7%
+bell badge: 3
+bell items: TSLA TSLA: +5,03% (ma) | AMD AMD: +4,08% (ma) | PLTR PLTR: +4,89% (ma)
+files: {"list.json":"200 W/\"6b0c7a05-d39aa\"","quotes.json":"200 W/\"6b0c7a06-40eff\"","etf-list.json":"200 W/\"6b0c7a05-75ef4\""}
