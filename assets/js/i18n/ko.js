@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "{c} 기준, 해외 가격은 오늘 환율로 환산.",
   "pfMoveTop": "포트폴리오를 움직인 요인",
   "pfMoveTopSub": "보유 종목별 기간 중 가격 변화, 포트폴리오 평가액에 미친 영향, TeraScore 변화.",
-  "pfMoveMonthly": "월말 가격 사용(아직 일별 종가 없음): {list}.", "rbTitle": "리밸런싱", "rbIntro": "종목별 목표 비중을 입력하면 이를 위해 사거나 팔아야 할 양을 계산합니다.", "rbEqual": "동일 비중", "rbCurrent": "현재 비중", "rbCash": "추가 투자 금액", "rbBuyOnly": "매수만 (매도 안 함)", "rbWhole": "정수 주식", "rbNow": "현재", "rbTarget": "목표", "rbAction": "할 일", "rbAfter": "조정 후", "rbBuy": "{n}주 매수 ({v})", "rbSell": "{n}주 매도 ({v})", "rbNone": "할 일 없음", "rbSum": "목표 합계: {p}", "rbSumOver": "100%를 넘습니다. 하나를 줄이세요.", "rbLeft": "남는 현금: {v}", "rbNote": "계산일 뿐 투자 조언이 아닙니다. 세금, 수수료, 가격 변동은 반영하지 않으며 주식 수는 내림합니다."
+  "pfMoveMonthly": "월말 가격 사용(아직 일별 종가 없음): {list}.", "rbTitle": "리밸런싱", "rbIntro": "종목별 목표 비중을 입력하면 이를 위해 사거나 팔아야 할 양을 계산합니다.", "rbEqual": "동일 비중", "rbCurrent": "현재 비중", "rbCash": "추가 투자 금액", "rbBuyOnly": "매수만 (매도 안 함)", "rbWhole": "정수 주식", "rbNow": "현재", "rbTarget": "목표", "rbAction": "할 일", "rbAfter": "조정 후", "rbBuy": "{n}주 매수 ({v})", "rbSell": "{n}주 매도 ({v})", "rbNone": "할 일 없음", "rbSum": "목표 합계: {p}", "rbSumOver": "100%를 넘습니다. 하나를 줄이세요.", "rbLeft": "남는 현금: {v}", "rbNote": "계산일 뿐 투자 조언이 아닙니다. 세금, 수수료, 가격 변동은 반영하지 않으며 주식 수는 내림합니다.", "bellTitle": "알림", "bellUnread": "읽지 않음 {n}개", "bellAllRead": "모두 읽음으로 표시", "bellPortfolio": "포트폴리오", "bellWatch": "관심 목록", "bellNone": "새 알림이 없습니다.", "bellIntro": "포트폴리오와 관심 목록의 변화를 여기에서 볼 수 있습니다: 큰 가격 변동, TeraScore 변화, 주요 이벤트, 배당 삭감.", "bellNote": "알림은 이 브라우저에 표시됩니다. 이메일과 휴대폰 알림은 로그인 기능과 함께 제공될 예정입니다.", "bellMove": "{t}: {v} ({w})", "bellPf": "내 포트폴리오: {v} ({w})"
  },
  "pulse": {
   "themes": {

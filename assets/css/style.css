@@ -83,6 +83,22 @@ button, input, select { font: inherit; color: inherit; }
 .nav a:hover { background: var(--glass-hover); color: var(--text); text-decoration: none; }
 .nav a.active { color: var(--text); background: var(--glass-strong); }
 .lang-pick { position: relative; margin-left: 6px; }
+/* The notifications bell, next to the language button; its panel drops down from it. */
+.bell { position: relative; }
+.bell-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 34px; background: var(--glass); border: 1px solid var(--border); border-radius: 10px; color: var(--text); cursor: pointer; }
+.bell-btn:hover, .bell-btn[aria-expanded="true"] { background: var(--glass-hover); }
+.bell-badge { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px #050912; }
+.bell-panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 61; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; padding: 12px 14px; background: #0b1324; border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); }
+.bell-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bell-read { padding: 5px 10px; font-size: 12px; }
+.bell-g { font-size: 12px; font-weight: 700; color: var(--text-3); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .04em; }
+.bell-panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bell-panel li { font-size: 13.5px; line-height: 1.4; position: relative; padding-inline-start: 12px; }
+.bell-panel li.unread::before { content: ""; position: absolute; inset-inline-start: 0; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.bell-panel li a { color: var(--text); }
+.bell-note { margin: 12px 0 0; }
+.bell-none { margin: 4px 0 0; }
+@media (max-width: 640px) { .bell-panel { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; } }
 .lang-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--glass); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
 .lang-btn svg { color: var(--text-2); }
 .lang-btn:hover, .lang-btn[aria-expanded="true"] { background: var(--glass-hover); }

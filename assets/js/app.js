@@ -39,6 +39,7 @@ async function loadIndex() {
       if (!r.ok) throw new Error("index.json");
       idx = await r.json();
     }
+    setTimeout(() => renderBell(), 0); // the notifications, once the list is here
     const keys = idx.scoreKeys || ["overall", ...DIMENSIONS];
     for (const c of idx.companies) if (Array.isArray(c.sc)) c.sc = Object.fromEntries(keys.map((k, i) => [k, c.sc[i]]));
     idx.byT = new Map(idx.companies.map((c) => [c.t, c]));
@@ -354,6 +355,7 @@ const links = (short) => `
   document.getElementById("nav").innerHTML = links(false);
   document.getElementById("tabbar").innerHTML = links(true);
   fitTabLabels();
+  renderBell();
   const cur = langMeta(lang());
   const options = [...LANG_LIST].sort((a, b) => a.english.localeCompare(b.english)).map((l) => `<button type="button" role="option" class="lang-opt${l.code === lang() ? " on" : ""}" aria-selected="${l.code === lang()}" data-lang="${l.code}"><span class="ln" lang="${l.code}" dir="${l.dir || "ltr"}">${esc(l.name)}</span><span class="le">${esc(l.english)}</span></button>`).join("");
   document.getElementById("lang-wrap").innerHTML = `<div class="lang-pick">
@@ -382,6 +384,101 @@ function toggleLangMenu(open) {
 }
 document.addEventListener("click", (e) => { if (!e.target.closest(".lang-pick")) toggleLangMenu(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleLangMenu(false); });
+
+// ---------- Notifications: the bell in the header ----------
+
+// What the bell lists, for the portfolio and the watchlist: big moves (4% or more, also before the open and
+// after the close), the portfolio's move of the day (1.5% or more), and the changes the alerts report
+// (TeraScore ±5, risk, distress, critical flags, a major event, a dividend cut). Each has an id; the ones seen
+// are remembered in this browser. By e-mail and on the phone they will come with sign-in.
+const NOTIF_SEEN = "tsx-notif-seen";
+const getSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(NOTIF_SEEN) || "[]")); } catch { return new Set(); } };
+const setSeen = (s) => { try { localStorage.setItem(NOTIF_SEEN, JSON.stringify([...s].slice(-500))); } catch {} };
+function notifications(idx) {
+  const pf = getPortfolio();
+  const pfT = [...new Set(pf.map((h) => h.t))];
+  const wT = getWatch().filter((tk) => !pfT.includes(tk));
+  const etfs = etfCache?.etfs ? new Map(etfCache.etfs.map((e) => [e.t, e])) : null;
+  const rowOf = (tk) => idx.byT.get(tk) || etfs?.get(tk) || null;
+  const when = pulseCache?.session === "closed" ? t("pulse.when.last") : t("pulse.when.day");
+  const pctOf = (v) => `${v > 0 ? "+" : "−"}${num(Math.abs(v), 2)}%`;
+  const out = [];
+  // The portfolio's move of the day, when most of its value has a price change.
+  let now = 0, before = 0, all = 0;
+  for (const h of pf) {
+    const r = rowOf(h.t);
+    const v = isNum(r?.px) && isNum(h.shares) ? r.px * h.shares : null;
+    if (!isNum(v)) continue;
+    all += v;
+    if (isNum(r.dc)) { now += v; before += v / (1 + r.dc / 100); }
+  }
+  if (before > 0 && now >= 0.8 * all) {
+    const ch = (now / before - 1) * 100;
+    if (Math.abs(ch) >= 1.5) out.push({ id: `pfmv:${ch.toFixed(2)}`, group: "pf", tone: ch > 0 ? "good" : "critical", text: t("ui.bellPf", { v: pctOf(ch), w: when }) });
+  }
+  const moves = (tickers, group) => {
+    for (const tk of tickers) {
+      const r = rowOf(tk);
+      if (!r) continue;
+      if (isNum(r.dc) && Math.abs(r.dc) >= 4) out.push({ id: `mv:${tk}:${r.dc}`, group, t: tk, tone: r.dc > 0 ? "good" : "critical", text: t("ui.bellMove", { t: r.dt || tk, v: pctOf(r.dc), w: when }) });
+      if (isNum(r.xc) && (r.xs === "pre" || r.xs === "post") && Math.abs(r.xc) >= 4) out.push({ id: `xm:${tk}:${r.xs}:${r.xc}`, group, t: tk, tone: r.xc > 0 ? "good" : "critical", text: t("ui.bellMove", { t: r.dt || tk, v: pctOf(r.xc), w: t(`pulse.when.${r.xs}`) }) });
+    }
+  };
+  for (const a of companyAlerts(idx, pfT, getPfSnaps())) out.push({ id: `al:${a.text}`, group: "pf", ...a });
+  moves(pfT, "pf");
+  for (const a of companyAlerts(idx, wT, getSnaps())) out.push({ id: `al:${a.text}`, group: "watch", ...a });
+  moves(wT, "watch");
+  return out;
+}
+const bellSvg = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9zM10 19a2 2 0 0 0 4 0"/></svg>`;
+function renderBell() {
+  let wrap = document.getElementById("bell-wrap");
+  if (!wrap) {
+    const lw = document.getElementById("lang-wrap");
+    if (!lw) return;
+    wrap = document.createElement("div");
+    wrap.id = "bell-wrap";
+    wrap.className = "bell";
+    lw.parentNode.insertBefore(wrap, lw);
+  }
+  const prev = document.getElementById("bell-panel");
+  const open = !!prev && !prev.hidden;
+  const items = indexCache ? notifications(indexCache) : [];
+  const seen = getSeen();
+  const unread = items.filter((x) => !seen.has(x.id)).length;
+  const row = (x) => `<li class="${seen.has(x.id) ? "" : "unread"}"><span class="pill tone-${x.tone}"><span class="dot"></span>${esc(x.t ? (indexCache?.byT.get(x.t)?.dt || x.t) : "∑")}</span> ${x.t ? `<a href="#/c/${encodeURIComponent(x.t)}">${esc(x.text)}</a>` : `<a href="#/portfolio">${esc(x.text)}</a>`}</li>`;
+  const group = (g, title) => { const xs = items.filter((x) => x.group === g); return xs.length ? `<div class="bell-g">${esc(title)}</div><ul>${xs.map(row).join("")}</ul>` : ""; };
+  wrap.innerHTML = `<button type="button" class="bell-btn" id="bell-btn" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="bell-panel" aria-label="${esc(t("ui.bellTitle"))}${unread ? ` (${esc(t("ui.bellUnread", { n: unread }))})` : ""}">${bellSvg}${unread ? `<span class="bell-badge">${unread > 9 ? "9+" : unread}</span>` : ""}</button>
+    <div class="bell-panel" id="bell-panel" role="dialog" aria-label="${esc(t("ui.bellTitle"))}" ${open ? "" : "hidden"}>
+      <div class="bell-head"><b>${esc(t("ui.bellTitle"))}</b>${items.some((x) => x.id.startsWith("al:")) ? `<button type="button" class="btn bell-read" id="bell-read">${esc(t("ui.bellAllRead"))}</button>` : ""}</div>
+      ${items.length ? `${group("pf", t("ui.bellPortfolio"))}${group("watch", t("ui.bellWatch"))}` : `<p class="small muted bell-none">${esc(t("ui.bellNone"))} ${esc(t("ui.bellIntro"))}</p>`}
+      <p class="small muted bell-note">${esc(t("ui.bellNote"))}</p>
+    </div>`;
+  const btn = document.getElementById("bell-btn"), panel = document.getElementById("bell-panel");
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const show = panel.hidden;
+    panel.hidden = !show;
+    btn.setAttribute("aria-expanded", String(show));
+    // Opened: everything listed is seen (the dots stay until the panel is closed).
+    if (show && unread) { const s = getSeen(); for (const x of items) s.add(x.id); setSeen(s); btn.querySelector(".bell-badge")?.remove(); }
+    if (!show) renderBell();
+  });
+  // "Mark all as read": the alerts' snapshots move to now, as on the watchlist and portfolio pages.
+  document.getElementById("bell-read")?.addEventListener("click", () => {
+    const idx = indexCache;
+    if (!idx) return;
+    const pfT = [...new Set(getPortfolio().map((h) => h.t))];
+    setPfSnaps(Object.fromEntries(pfT.filter((tk) => idx.byT.has(tk)).map((tk) => [tk, snapOf(idx.byT.get(tk))])));
+    setSnaps(Object.fromEntries(getWatch().filter((tk) => idx.byT.has(tk)).map((tk) => [tk, snapOf(idx.byT.get(tk))])));
+    renderBell();
+  });
+}
+document.addEventListener("click", (e) => {
+  const panel = document.getElementById("bell-panel");
+  if (panel && !panel.hidden && !e.target.closest(".bell")) { panel.hidden = true; document.getElementById("bell-btn")?.setAttribute("aria-expanded", "false"); renderBell(); }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { const p = document.getElementById("bell-panel"); if (p && !p.hidden) { p.hidden = true; renderBell(); } } });
 
 function markNav() {
   const page = location.hash.replace(/^#\/?/, "").split("/")[0];
@@ -776,7 +873,7 @@ async function renderList() {
     document.getElementById("alerts-seen")?.addEventListener("click", () => {
       const snaps = {};
       for (const tk of getWatch()) snaps[tk] = snapOf(idx.companies.find((c) => c.t === tk));
-      setSnaps(snaps); drawAlerts();
+      setSnaps(snaps); drawAlerts(); renderBell();
     });
   };
   draw();
@@ -1976,6 +2073,7 @@ async function renderPortfolio(prefill = "") {
     const snaps = {};
     for (const tk of pfCos) snaps[tk] = snapOf(rows.get(tk));
     setPfSnaps(snaps);
+    renderBell();
     renderPortfolio();
   });
   document.getElementById("pf-cur")?.addEventListener("change", (e) => { try { localStorage.setItem("tsx-pf-cur", e.target.value); } catch {} renderPortfolio(); });
