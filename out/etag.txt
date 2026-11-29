@@ -1,0 +1,57 @@
+== assets/js/charts.js
+last-modified: Sun, 29 Nov 2026 18:51:07 GMT
+etag: "6b0c741b-27cf"
+cache-control: max-age=600
+age: 0
+date: Sun, 29 Nov 2026 18:55:09 GMT
+x-cache: MISS
+== assets/img/logo.svg
+last-modified: Sun, 29 Nov 2026 18:51:07 GMT
+etag: "6b0c741b-4bc"
+cache-control: max-age=600
+age: 0
+date: Sun, 29 Nov 2026 18:55:09 GMT
+x-cache: MISS
+== data/benchmarks.json
+last-modified: Sun, 29 Nov 2026 18:51:07 GMT
+etag: "6b0c741b-56f5"
+cache-control: max-age=600
+age: 0
+date: Sun, 29 Nov 2026 18:55:09 GMT
+x-cache: MISS
+== data/index.json
+last-modified: Sun, 29 Nov 2026 18:51:08 GMT
+etag: "6b0c741c-1fcc18"
+cache-control: max-age=600
+age: 0
+date: Sun, 29 Nov 2026 18:55:09 GMT
+x-cache: MISS
+---- after 7 minutes
+== assets/js/charts.js
+last-modified: Sun, 29 Nov 2026 18:51:07 GMT
+etag: "6b0c741b-27cf"
+cache-control: max-age=600
+age: 420
+date: Sun, 29 Nov 2026 19:02:10 GMT
+x-cache: HIT
+== assets/img/logo.svg
+last-modified: Sun, 29 Nov 2026 18:51:07 GMT
+etag: "6b0c741b-4bc"
+cache-control: max-age=600
+age: 420
+date: Sun, 29 Nov 2026 19:02:10 GMT
+x-cache: HIT
+== data/benchmarks.json
+last-modified: Sun, 29 Nov 2026 18:51:07 GMT
+etag: "6b0c741b-56f5"
+cache-control: max-age=600
+age: 420
+date: Sun, 29 Nov 2026 19:02:10 GMT
+x-cache: HIT
+== data/index.json
+last-modified: Sun, 29 Nov 2026 18:51:08 GMT
+etag: "6b0c741c-1fcc18"
+cache-control: max-age=600
+age: 0
+date: Sun, 29 Nov 2026 19:02:10 GMT
+x-cache: MISS
