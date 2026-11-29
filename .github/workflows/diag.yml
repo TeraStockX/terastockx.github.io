@@ -14,13 +14,13 @@ jobs:
         with: { ref: diag }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Live speed, rebalancing, bell
+      - name: Live speed, returning visit
         run: |
           mkdir -p out
           npm install --no-save --no-audit --no-fund playwright@1.49.1 >/dev/null 2>&1
           npx playwright install --with-deps chromium >/dev/null 2>&1
-          node live2.cjs > out/live2.txt 2>&1 || echo "failed" >> out/live2.txt
-          cat out/live2.txt
+          node live3.cjs > out/live3.txt 2>&1 || echo "failed" >> out/live3.txt
+          cat out/live3.txt
       - name: Save results to the diag branch
         if: always()
         run: |
