@@ -5,6 +5,7 @@ import { LANG_LIST, EN, langMeta, ready, lang, setLang, t, fill, fmt, money, dat
 import { barChart, lineChart, wireCharts, donutChart } from "./charts.js";
 import { prepareSearch, searchCompanies, scoreAll, STRONG, popularity } from "./search.js";
 import { aiPage } from "./ai.js";
+import { fromColumns } from "./columns.js";
 
 const app = document.getElementById("app");
 const CONTACT_EMAIL = "info@terastockx.com";
@@ -15,11 +16,29 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 // ---------- Data ----------
 
 let indexCache = null;
+// The company list: data/list.json (kept by the browser while unchanged) with the prices of data/quotes.json
+// (both fetched by index.html as soon as the page starts), or data/index.json.
+async function loadSplitIndex() {
+  try {
+    const pre = window.__tsxPre || {};
+    window.__tsxPre = null;
+    const [lr, qr] = await Promise.all([pre.list || fetch("data/list.json", { cache: "no-cache" }), pre.quotes || fetch("data/quotes.json", { cache: "no-cache" })]);
+    if (!lr.ok || !qr.ok) return null;
+    const [list, quotes] = await Promise.all([lr.json(), qr.json()]);
+    if (!list.id || list.id !== quotes.id) return null;
+    return { generated: quotes.generated, engineVersion: list.engineVersion, scoreKeys: list.scoreKeys, count: list.count, companies: fromColumns(quotes, fromColumns(list)) };
+  } catch {
+    return null;
+  }
+}
 async function loadIndex() {
   if (!indexCache) {
-    const r = await fetch("data/index.json", { cache: "no-cache" });
-    if (!r.ok) throw new Error("index.json");
-    const idx = await r.json();
+    let idx = await loadSplitIndex();
+    if (!idx) {
+      const r = await fetch("data/index.json", { cache: "no-cache" });
+      if (!r.ok) throw new Error("index.json");
+      idx = await r.json();
+    }
     const keys = idx.scoreKeys || ["overall", ...DIMENSIONS];
     for (const c of idx.companies) if (Array.isArray(c.sc)) c.sc = Object.fromEntries(keys.map((k, i) => [k, c.sc[i]]));
     idx.byT = new Map(idx.companies.map((c) => [c.t, c]));
@@ -226,7 +245,11 @@ const fullRow = (r) => indexCache?.byT?.get(r.t) || r;
 let etfCache = null;
 async function loadEtfs() {
   if (!etfCache) {
-    try { const r = await fetch("data/etfs.json", { cache: "no-cache" }); etfCache = r.ok ? await r.json() : { etfs: [] }; } catch { etfCache = { etfs: [] }; }
+    try {
+      const r = await fetch("data/etf-list.json", { cache: "no-cache" });
+      if (r.ok) { const { count, dict, cols, ...meta } = await r.json(); etfCache = { ...meta, etfs: fromColumns({ count, dict, cols }) }; }
+    } catch {}
+    if (!etfCache) try { const r = await fetch("data/etfs.json", { cache: "no-cache" }); etfCache = r.ok ? await r.json() : { etfs: [] }; } catch { etfCache = { etfs: [] }; }
   }
   return etfCache;
 }

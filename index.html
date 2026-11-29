@@ -18,8 +18,31 @@
   <meta name="apple-mobile-web-app-title" content="TeraStockX">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- The font does not hold the page back: the text shows at once and takes Inter when it has arrived. -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"></noscript>
   <link rel="stylesheet" href="assets/css/style.css">
+  <!-- The code's parts load side by side, not one after another. -->
+  <link rel="modulepreload" href="assets/js/app.js">
+  <link rel="modulepreload" href="assets/js/i18n/index.js">
+  <link rel="modulepreload" href="assets/js/i18n/en.js">
+  <link rel="modulepreload" href="assets/js/scoring.js">
+  <link rel="modulepreload" href="assets/js/portfolio.js">
+  <link rel="modulepreload" href="assets/js/screens.js">
+  <link rel="modulepreload" href="assets/js/charts.js">
+  <link rel="modulepreload" href="assets/js/search.js">
+  <link rel="modulepreload" href="assets/js/ai.js">
+  <link rel="modulepreload" href="assets/js/config.js">
+  <link rel="modulepreload" href="assets/js/columns.js">
+  <script>
+    // The company list and its prices are fetched at once, while the code loads (assets/js/app.js takes them);
+    // the page's language file too.
+    try { window.__tsxPre = { list: fetch("data/list.json", { cache: "no-cache" }), quotes: fetch("data/quotes.json", { cache: "no-cache" }) }; } catch (e) {}
+    try {
+      var tsxLang = localStorage.getItem("tsx-lang");
+      if (tsxLang && tsxLang !== "en" && /^[a-z]{2,3}$/.test(tsxLang)) { var tsxL = document.createElement("link"); tsxL.rel = "modulepreload"; tsxL.href = "assets/js/i18n/" + tsxLang + ".js"; document.head.appendChild(tsxL); }
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <header class="topbar">

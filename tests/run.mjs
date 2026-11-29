@@ -1459,3 +1459,22 @@ test("Top stories: a big move with the news behind it, also when that news is ol
   assert.equal(title("2026-12-01T21:30:00Z"), "Oracle update");
   assert.equal(title("2026-12-01T15:00:00Z"), null);
 });
+
+test("Compact lists: the company list in columns and its prices back as the same rows", async () => {
+  const { toColumns, fromColumns, LIVE_FIELDS, roundLive } = await import("../assets/js/columns.js");
+  const rows = [
+    { t: "AAPL", n: "Apple Inc.", s: "technology", ex: "NASDAQ", st: ["quality", "growth"], sc: [80, 70], px: 255.123, mc: 3812345678901, dc: 1.234, dd: -0.04567 },
+    { t: "KO", n: "COCA COLA CO", s: "staples", ex: "NYSE", st: ["dividend"], cf: ["highLeverage"], sc: [70, 60], px: 62.5, mc: 270000000000, xs: "post", xc: 0.4 },
+    { t: "TINY", n: "Tiny Corp", s: "technology", ex: "NASDAQ", px: 0.123456, mc: 12345678 },
+    { t: "BIG", n: "Big Co", s: "energy", ex: "NYSE", sc: [55, 50], px: 869830.1051, mc: 1e12 },
+  ];
+  const list = toColumns(rows, { dictFields: ["s", "ex"], listFields: ["st", "cf"], skip: LIVE_FIELDS });
+  const quotes = toColumns(rows, { only: LIVE_FIELDS, round: roundLive, dictFields: ["xs"] });
+  assert.deepEqual(list.dict.s, ["energy", "staples", "technology"]);
+  assert.ok(!("px" in list.cols) && "px" in quotes.cols, "prices only in the quotes");
+  assert.ok(list.cols.cf.sparse, "a mostly empty column as [index, value] pairs");
+  const back = fromColumns(quotes, fromColumns(list));
+  assert.deepEqual(back[0], { t: "AAPL", n: "Apple Inc.", s: "technology", ex: "NASDAQ", st: ["quality", "growth"], sc: [80, 70], px: 255.12, mc: 3812000000000, dc: 1.234, dd: -0.046 });
+  assert.deepEqual([back[1].cf, back[1].xs, back[1].xc], [["highLeverage"], "post", 0.4]);
+  assert.deepEqual([back[2].px, back[3].px], [0.1235, 869830.11], "under a dollar four significant digits, else to the cent");
+});

@@ -31,6 +31,8 @@ import { fillMissingFilings } from "./xbrl-instance.mjs";
 import { buildSeo } from "./seo.mjs";
 import { buildPulse, INDEX_ETFS, STORY_CAP, isStoryNews, newsTime, closeDayBefore, closeOn } from "./pulse.mjs";
 import { usDay, nyDate, prevDay, isFilingDay } from "./us-calendar.mjs";
+import { toColumns, LIVE_FIELDS, roundLive } from "../assets/js/columns.js";
+import { createHash } from "node:crypto";
 import { dayQuotesFor, recordSession, recordAfterHours, lastSession, keptAfterHours, afterHoursQuote, quotesTime } from "./day-quotes.mjs";
 import { parseNasdaqListed, parseOtherListed, parseEtfs } from "./listings.mjs";
 import { insiderActivity } from "./insider.mjs";
@@ -977,6 +979,7 @@ async function buildIndex({ snapshot = false } = {}) {
   // Market today (big moves, new reports, score changes, new listings).
   const etfFile = join(DATA, "etfs.json");
   const etfData = existsSync(etfFile) ? readJson(etfFile) : { etfs: [] };
+  writeSiteLists(index, etfData);
   const session = SESSION ? { session: SESSION.session, previousTradeDate: SESSION.previousTradeDate } : etfData.session || null;
   await storyBases(recentNews, companies, now, session?.session ?? null).catch((e) => console.warn(`top stories: ${e.message}`));
   const pulse = buildPulse({ rows: companies.map((r) => ({ ...r, o: Array.isArray(r.sc) ? r.sc[0] : null })), etfs: etfData.etfs || [], now, quotesAt: etfData.quotesAt || (quotesOnly ? now.toISOString() : null), news: recentNews, session });
@@ -992,6 +995,21 @@ async function buildIndex({ snapshot = false } = {}) {
   // Pages for search engines (the workflow passes the site's address as SITE_URL).
   const seo = buildSeo({ root: ROOT, siteUrl: process.env.SITE_URL || "", index });
   console.log(`search pages: ${seo.pages} company pages, sitemap with ${seo.sitemap} URLs${process.env.SITE_URL ? "" : " (no SITE_URL: sitemap skipped)"}.`);
+}
+
+// The company list and the fund list as the site reads them (assets/js/columns.js): the list without prices
+// (data/list.json: the same file all day unless a company files, so browsers keep it), the prices
+// (data/quotes.json) and the funds (data/etf-list.json). About a third smaller than index.json and etfs.json,
+// which stay for the scripts.
+function writeSiteLists(index, etfData) {
+  const cs = index.companies;
+  const id = createHash("sha1").update(cs.map((c) => c.t).join(",")).digest("hex").slice(0, 12);
+  const list = toColumns(cs, { dictFields: ["s", "ex", "i", "d", "o", "pf", "cur", "cl"], listFields: ["st", "cf"], skip: LIVE_FIELDS });
+  writeFileSync(join(DATA, "list.json"), JSON.stringify({ v: 1, id, engineVersion: index.engineVersion, scoreKeys: index.scoreKeys, ...list }) + "\n");
+  const quotes = toColumns(cs, { only: LIVE_FIELDS, round: roundLive, dictFields: ["xs"] });
+  writeFileSync(join(DATA, "quotes.json"), JSON.stringify({ v: 1, id, generated: index.generated, ...quotes }) + "\n");
+  const { etfs = [], ...meta } = etfData;
+  writeFileSync(join(DATA, "etf-list.json"), JSON.stringify({ v: 1, ...meta, ...toColumns(etfs, { dictFields: ["ex"], round: roundLive }) }) + "\n");
 }
 
 // The market session (before the open, open, after the close, closed) for the market summary.
