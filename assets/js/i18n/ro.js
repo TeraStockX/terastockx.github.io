@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "În {c}; prețurile străine la cursul de schimb de azi.",
   "pfMoveTop": "Ce a mișcat portofoliul",
   "pfMoveTopSub": "Pentru fiecare poziție: variația prețului, efectul asupra valorii portofoliului și variația TeraScore în perioadă.",
-  "pfMoveMonthly": "Cu prețuri de sfârșit de lună (încă fără închideri zilnice): {list}."
+  "pfMoveMonthly": "Cu prețuri de sfârșit de lună (încă fără închideri zilnice): {list}.", "rbTitle": "Reechilibrare", "rbIntro": "Stabilește ponderea dorită pentru fiecare poziție; calculul arată ce trebuie cumpărat sau vândut.", "rbEqual": "Ponderi egale", "rbCurrent": "Ponderi actuale", "rbCash": "Sumă de investit", "rbBuyOnly": "Doar cumpărare (fără vânzări)", "rbWhole": "Acțiuni întregi", "rbNow": "Acum", "rbTarget": "Țintă", "rbAction": "De făcut", "rbAfter": "După", "rbBuy": "Cumpără {n} ({v})", "rbSell": "Vinde {n} ({v})", "rbNone": "Nimic de făcut", "rbSum": "Țintele însumează {p}", "rbSumOver": "Peste 100%: micșorează una dintre ele.", "rbLeft": "numerar rămas: {v}", "rbNote": "Doar un calcul, nu o recomandare de investiții: impozitele, comisioanele și variațiile de preț nu sunt incluse, iar numărul de acțiuni este rotunjit în jos."
  },
  "pulse": {
   "themes": {

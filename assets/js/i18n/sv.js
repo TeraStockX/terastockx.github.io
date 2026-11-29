@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "I {c}; utländska priser till dagens växelkurs.",
   "pfMoveTop": "Vad som rörde portföljen",
   "pfMoveTopSub": "Per innehav: kursförändring, dess effekt på portföljens värde och TeraScore-förändringen under perioden.",
-  "pfMoveMonthly": "Med månadsslutskurser (inga dagliga stängningskurser ännu): {list}."
+  "pfMoveMonthly": "Med månadsslutskurser (inga dagliga stängningskurser ännu): {list}.", "rbTitle": "Ombalansering", "rbIntro": "Ange önskad andel för varje innehav; beräkningen visar vad som behöver köpas eller säljas.", "rbEqual": "Lika vikter", "rbCurrent": "Nuvarande vikter", "rbCash": "Belopp att investera", "rbBuyOnly": "Bara köp (sälj inget)", "rbWhole": "Hela aktier", "rbNow": "Nu", "rbTarget": "Mål", "rbAction": "Att göra", "rbAfter": "Efter", "rbBuy": "Köp {n} st ({v})", "rbSell": "Sälj {n} st ({v})", "rbNone": "Inget att göra", "rbSum": "Målen blir sammanlagt {p}", "rbSumOver": "Mer än 100 %: sänk något av dem.", "rbLeft": "kvar i kontanter: {v}", "rbNote": "Bara en beräkning, inte investeringsrådgivning: skatter, avgifter och kursrörelser ingår inte, och antalet aktier avrundas nedåt."
  },
  "pulse": {
   "themes": {

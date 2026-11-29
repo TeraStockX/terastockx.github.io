@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "Tính bằng {c}; giá nước ngoài theo tỷ giá hôm nay.",
   "pfMoveTop": "Điều gì đã làm danh mục biến động",
   "pfMoveTopSub": "Theo từng khoản nắm giữ: thay đổi giá, tác động lên giá trị danh mục và thay đổi TeraScore trong kỳ.",
-  "pfMoveMonthly": "Dùng giá cuối tháng (chưa có giá đóng cửa hằng ngày): {list}."
+  "pfMoveMonthly": "Dùng giá cuối tháng (chưa có giá đóng cửa hằng ngày): {list}.", "rbTitle": "Tái cân bằng", "rbIntro": "Nhập tỷ trọng mong muốn cho từng vị thế; phép tính cho biết cần mua hay bán gì.", "rbEqual": "Tỷ trọng bằng nhau", "rbCurrent": "Tỷ trọng hiện tại", "rbCash": "Số tiền đầu tư thêm", "rbBuyOnly": "Chỉ mua (không bán)", "rbWhole": "Cổ phiếu nguyên", "rbNow": "Hiện tại", "rbTarget": "Mục tiêu", "rbAction": "Cần làm", "rbAfter": "Sau đó", "rbBuy": "Mua {n} ({v})", "rbSell": "Bán {n} ({v})", "rbNone": "Không cần làm gì", "rbSum": "Tổng mục tiêu: {p}", "rbSumOver": "Hơn 100%: hãy giảm bớt một mục.", "rbLeft": "tiền mặt còn lại: {v}", "rbNote": "Chỉ là phép tính, không phải lời khuyên đầu tư: không tính thuế, phí và biến động giá, số cổ phiếu được làm tròn xuống."
  },
  "pulse": {
   "themes": {

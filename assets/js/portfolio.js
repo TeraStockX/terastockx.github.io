@@ -419,3 +419,56 @@ export function dividendCalendar(holdings, divs, { today }) {
   const out = months.map((m) => ({ ym: m.ym, known: m.known, est: m.est, items: [...m.items.values()].sort((a, b) => b.v - a.v) }));
   return { months: out, total: out.reduce((s, m) => s + m.known + m.est, 0), byT: byT.filter((x) => x.total > 0) };
 }
+
+// ---------- Rebalancing ----------
+
+// What to buy or sell to bring the holdings to target weights: a calculation, not advice (taxes, fees and
+// price moves are left out). positions: [{ t, value, price }] in one currency (a share's price);
+// targets: { ticker: weight 0..1 } (a holding without one: 0); cash: money to invest on top (≥ 0);
+// buyOnly: nothing is sold, the cash goes to the holdings furthest below their targets; whole: whole shares
+// only (rounded down; what is left buys single shares where they bring a holding closer to its target).
+// Returns { total, sumTargets, rows: [{ t, price, value, weight, target, shares, amount, after, afterWeight }], left }
+// (shares > 0: buy, < 0: sell; left: the cash that stays).
+export function rebalancePlan(positions, targets = {}, { cash = 0, buyOnly = false, whole = true } = {}) {
+  const ps = positions.filter((p) => isNum(p.value) && p.value >= 0 && isNum(p.price) && p.price > 0);
+  const add = isNum(cash) && cash > 0 ? cash : 0;
+  const total = ps.reduce((s, p) => s + p.value, 0) + add;
+  const rows = ps.map((p) => ({ t: p.t, price: p.price, value: p.value, weight: total > 0 ? p.value / total : 0, target: Math.max(0, targets[p.t] ?? 0) }));
+  const sumTargets = rows.reduce((s, r) => s + r.target, 0);
+  if (!(total > 0)) return { total: 0, sumTargets, rows, left: add };
+  if (buyOnly) {
+    const need = rows.map((r) => Math.max(0, r.target * total - r.value));
+    const sum = need.reduce((a, b) => a + b, 0);
+    const k = sum > add ? add / sum : 1;
+    rows.forEach((r, i) => { r.shares = (need[i] * k) / r.price; });
+  } else rows.forEach((r) => { r.shares = (r.target * total - r.value) / r.price; });
+  if (whole) rows.forEach((r) => { r.shares = Math.trunc(r.shares + 1e-9 * Math.sign(r.shares)); });
+  let left = add - rows.reduce((s, r) => s + r.shares * r.price, 0);
+  const gap = (r) => r.target * total - (r.value + r.shares * r.price);
+  if (whole) {
+    // Rounding may spend more than there is (sales rounded down raise less): one share fewer of the buys
+    // that end up furthest above their targets.
+    while (left < -1e-9) {
+      const r = rows.filter((x) => x.shares > 0).sort((a, b) => gap(a) - gap(b))[0];
+      if (!r) break;
+      r.shares -= 1;
+      left += r.price;
+    }
+    // What is left: single shares for the holdings still furthest below their targets, while they fit and
+    // bring the holding closer to its target than it is.
+    for (let guard = 0; guard < 10000; guard++) {
+      const r = rows.filter((x) => x.price <= left + 1e-9 && gap(x) > x.price / 2).sort((a, b) => gap(b) - gap(a))[0];
+      if (!r) break;
+      r.shares += 1;
+      left -= r.price;
+    }
+  }
+  for (const r of rows) {
+    r.shares = whole ? r.shares : Math.round(r.shares * 10000) / 10000;
+    r.amount = r.shares * r.price;
+    r.after = r.value + r.amount;
+    r.afterWeight = r.after / total;
+  }
+  left = add - rows.reduce((s, r) => s + r.amount, 0);
+  return { total, sumTargets, rows, left: Math.abs(left) < 1e-6 ? 0 : left };
+}

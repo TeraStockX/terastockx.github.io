@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "U {c}; strane cijene po današnjem tečaju.",
   "pfMoveTop": "Što je pokrenulo portfelj",
   "pfMoveTopSub": "Za svaku poziciju: promjena cijene, njezin utjecaj na vrijednost portfelja i promjena TeraScorea u razdoblju.",
-  "pfMoveMonthly": "S cijenama na kraju mjeseca (još nema dnevnih cijena zatvaranja): {list}."
+  "pfMoveMonthly": "S cijenama na kraju mjeseca (još nema dnevnih cijena zatvaranja): {list}.", "rbTitle": "Rebalansiranje", "rbIntro": "Unesi željeni udio za svaku poziciju; izračun pokazuje što kupiti ili prodati.", "rbEqual": "Jednaki udjeli", "rbCurrent": "Trenutni udjeli", "rbCash": "Iznos za ulaganje", "rbBuyOnly": "Samo kupnja (bez prodaje)", "rbWhole": "Cijele dionice", "rbNow": "Sada", "rbTarget": "Cilj", "rbAction": "Što učiniti", "rbAfter": "Nakon", "rbBuy": "Kupi {n} kom. ({v})", "rbSell": "Prodaj {n} kom. ({v})", "rbNone": "Ništa za učiniti", "rbSum": "Ciljevi ukupno: {p}", "rbSumOver": "Više od 100 %: smanji neki od njih.", "rbLeft": "preostali novac: {v}", "rbNote": "Samo izračun, ne savjet o ulaganju: porezi, naknade i promjene cijena nisu uključeni, a broj dionica zaokružuje se naniže."
  },
  "pulse": {
   "themes": {

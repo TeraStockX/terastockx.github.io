@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "I {c}; udenlandske kurser til dagens valutakurs.",
   "pfMoveTop": "Hvad flyttede porteføljen",
   "pfMoveTopSub": "For hver beholdning: kursændring, dens effekt på porteføljens værdi og TeraScore-ændringen i perioden.",
-  "pfMoveMonthly": "Med kurser ved månedens udgang (endnu ingen daglige lukkekurser): {list}."
+  "pfMoveMonthly": "Med kurser ved månedens udgang (endnu ingen daglige lukkekurser): {list}.", "rbTitle": "Rebalancering", "rbIntro": "Angiv den ønskede andel for hver beholdning; beregningen viser, hvad der skal købes eller sælges.", "rbEqual": "Lige vægte", "rbCurrent": "Nuværende vægte", "rbCash": "Beløb at investere", "rbBuyOnly": "Kun køb (sælg intet)", "rbWhole": "Hele aktier", "rbNow": "Nu", "rbTarget": "Mål", "rbAction": "At gøre", "rbAfter": "Efter", "rbBuy": "Køb {n} stk. ({v})", "rbSell": "Sælg {n} stk. ({v})", "rbNone": "Intet at gøre", "rbSum": "Målene giver i alt {p}", "rbSumOver": "Over 100 %: sænk et af dem.", "rbLeft": "kontanter tilbage: {v}", "rbNote": "Kun en beregning, ikke investeringsrådgivning: skat, gebyrer og kursudsving indgår ikke, og antal aktier rundes ned."
  },
  "pulse": {
   "themes": {

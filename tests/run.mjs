@@ -1478,3 +1478,24 @@ test("Compact lists: the company list in columns and its prices back as the same
   assert.deepEqual([back[1].cf, back[1].xs, back[1].xc], [["highLeverage"], "post", 0.4]);
   assert.deepEqual([back[2].px, back[3].px], [0.1235, 869830.11], "under a dollar four significant digits, else to the cent");
 });
+
+test("Rebalancing: what to buy or sell for target weights; only buying; whole shares", async () => {
+  const { rebalancePlan } = await import("../assets/js/portfolio.js");
+  const pos = [{ t: "A", value: 6000, price: 100 }, { t: "B", value: 3000, price: 50 }, { t: "C", value: 1000, price: 20 }];
+  const by = (p) => Object.fromEntries(p.rows.map((r) => [r.t, r.shares]));
+  // The current weights: nothing to do.
+  assert.deepEqual(by(rebalancePlan(pos, { A: 0.6, B: 0.3, C: 0.1 })), { A: 0, B: 0, C: 0 });
+  // Equal weights: sell A, buy B and C, whole shares, never more spent than raised.
+  const eq = rebalancePlan(pos, { A: 1 / 3, B: 1 / 3, C: 1 / 3 });
+  assert.deepEqual(by(eq), { A: -26, B: 6, C: 115 });
+  assert.ok(eq.left >= 0 && eq.left < 100);
+  // Only buying, with new money: the holdings below their targets get it.
+  const buy = rebalancePlan(pos, { A: 1 / 3, B: 1 / 3, C: 1 / 3 }, { cash: 2000, buyOnly: true });
+  assert.deepEqual(by(buy), { A: 0, B: 10, C: 75 });
+  assert.equal(buy.left, 0);
+  // Fractional shares.
+  assert.deepEqual(by(rebalancePlan(pos, { A: 0.5, B: 0.3, C: 0.2 }, { whole: false })), { A: -10, B: 0, C: 50 });
+  // Targets that add up to less than 100%: the rest stays as cash.
+  const part = rebalancePlan(pos, { A: 0.5, B: 0.3, C: 0.1 });
+  assert.ok(Math.abs(part.sumTargets - 0.9) < 1e-9 && part.left >= 900);
+});

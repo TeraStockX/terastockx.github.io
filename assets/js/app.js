@@ -1,5 +1,5 @@
 import { analyze, scoreHistory, gradeKey, GRADE_TONE, DIMENSIONS, METRIC_FORMAT, ENGINE_VERSION, ENGINE_SERIES, PROFILES, OVERALL_WEIGHTS, RISK_WEIGHTS, MARKET_RISK_SHARE, FLAG_PENALTY, MISSING_DIMENSION_SCORE, SMOOTH_PRIOR_WEIGHT, RUNWAY_BAD, RUNWAY_GOOD, NET_CASH_LOSS_SCORE, dividendProfile, DIVIDEND_TONE, DIVIDEND_WEIGHTS, findPeers } from "./scoring.js";
-import { portfolioSummary, PORTFOLIO_LIMITS, PERIODS, periodMove, movePoints, scoreMove, benchMove, riskBreakdown, dividendCalendar } from "./portfolio.js";
+import { portfolioSummary, PORTFOLIO_LIMITS, PERIODS, periodMove, movePoints, scoreMove, benchMove, riskBreakdown, dividendCalendar, rebalancePlan } from "./portfolio.js";
 import { SCREENS, screenById } from "./screens.js";
 import { LANG_LIST, EN, langMeta, ready, lang, setLang, t, fill, fmt, money, date, num, dict, locale, ltr } from "./i18n/index.js";
 import { barChart, lineChart, wireCharts, donutChart } from "./charts.js";
@@ -1891,6 +1891,7 @@ async function renderPortfolio(prefill = "") {
     <div class="glass pf-hold">${head}${p.positions.map(holding).join("")}</div>
     <p class="small muted" style="margin-top:12px">${esc(t("ui.pfNote", { d: updatedWhen(idx.generated, { lower: true }), c: cur }))}${p.etfWeight > 0 ? ` ${esc(t("ui.etfNote"))}` : ""} ${esc(t("ui.pfGainNote"))}</p>
     ${p.missingYield.length ? `<div class="notice" style="margin-top:10px"><span>ℹ️</span><span>${esc(t("ui.etfYieldMissing", { list: p.missingYield.map(dispT).join(", ") }))}</span></div>` : ""}
+    ${p.positions.filter((x) => isNum(x.value)).length >= 2 ? `<h2 class="section-title">${esc(t("ui.rbTitle"))}</h2><div class="glass pad pf-rb" id="pf-rb"></div>` : ""}
     <h2 class="section-title">${esc(t("ui.pfHistTitle"))}</h2>
     <div class="pf-move" id="pf-move">
       <div class="pf-periods" role="group" aria-label="${esc(t("ui.period"))}">${PERIODS.map((id) => `<button type="button" class="chip-toggle" data-period="${id}" aria-pressed="false">${esc(periodLabel(id))}</button>`).join("")}</div>
@@ -1950,6 +1951,7 @@ async function renderPortfolio(prefill = "") {
     save(cur);
   });
   wireScreenshotImport(rows, save);
+  wireRebalance(p, { inCur, cur, rate });
   document.getElementById("pf-watch")?.addEventListener("click", () => {
     const cur = getPortfolio();
     for (const tk of getWatch()) if (rows.has(tk) && !cur.some((h) => h.t === tk)) cur.push({ t: tk, shares: 1 });
@@ -2188,6 +2190,67 @@ function movementView(id, data, cur, rate, width) {
     ${rows || notes.length ? `<div class="glass pad pf-contrib-card">
       ${rows ? `<div class="pf-subtitle">${esc(t("ui.pfMoveTop"))}</div><p class="small muted pc-sub">${esc(t("ui.pfMoveTopSub"))}</p><div class="pf-contrib">${rows}</div>` : ""}
       ${notes.length ? `<p class="small muted" style="margin:${rows ? "14px" : "0"} 0 0">${esc(notes.join(" "))}</p>` : ""}</div>` : ""}`;
+}
+
+// ---------- Rebalancing ----------
+
+// Target weights of the holdings (per cent), remembered in this browser.
+const RB_KEY = "tsx-pf-targets";
+const getTargets = () => { try { return JSON.parse(localStorage.getItem(RB_KEY) || "{}") || {}; } catch { return {}; } };
+const setTargets = (x) => { try { localStorage.setItem(RB_KEY, JSON.stringify(x)); } catch {} };
+
+// What to buy or sell to reach the target weights (portfolio.js rebalancePlan): targets per holding (the current
+// weights at first), money to invest on top, only buying, whole shares. A calculation, not advice.
+function wireRebalance(p, { inCur, cur, rate }) {
+  const el = document.getElementById("pf-rb");
+  if (!el) return;
+  const positions = p.positions.filter((x) => isNum(x.value) && isNum(x.price) && x.price > 0).map((x) => ({ t: x.t, label: x.row?.dt || x.t, row: x.row, value: x.value, price: x.price, weight: x.weight }));
+  const saved = getTargets();
+  const current = () => Object.fromEntries(positions.map((x) => [x.t, Math.round(x.weight * 1000) / 10]));
+  const state = { targets: { ...current(), ...Object.fromEntries(positions.filter((x) => isNum(saved[x.t])).map((x) => [x.t, saved[x.t]])) }, cash: 0, buyOnly: false, whole: true };
+  const pct1 = (f) => `${num(f * 100, 1)}%`;
+  el.innerHTML = `<p class="small muted" style="margin:0 0 12px">${esc(t("ui.rbIntro"))}</p>
+    <div class="rb-controls">
+      <button type="button" class="btn" id="rb-equal">${esc(t("ui.rbEqual"))}</button>
+      <button type="button" class="btn" id="rb-current">${esc(t("ui.rbCurrent"))}</button>
+      <label class="rb-cash">${esc(t("ui.rbCash"))} <input id="rb-cash" type="number" min="0" step="any" inputmode="decimal" placeholder="0"> <span class="muted">${esc(cur)}</span></label>
+      <label class="check"><input type="checkbox" id="rb-buy"> ${esc(t("ui.rbBuyOnly"))}</label>
+      <label class="check"><input type="checkbox" id="rb-whole" checked> ${esc(t("ui.rbWhole"))}</label>
+    </div>
+    <div class="rb-grid">
+      <div class="rb-h">${esc(t("ui.company"))}</div><div class="rb-h num">${esc(t("ui.rbNow"))}</div><div class="rb-h num">${esc(t("ui.rbTarget"))}</div><div class="rb-h">${esc(t("ui.rbAction"))}</div><div class="rb-h num">${esc(t("ui.rbAfter"))}</div>
+      ${positions.map((x, i) => `<div class="rb-co"><a class="tick" href="#/c/${encodeURIComponent(x.t)}">${esc(x.label)}</a> <span class="muted small rb-name">${esc(x.row ? coName(x.row) : "")}</span></div>
+        <div class="num rb-now"><span class="rb-l">${esc(t("ui.rbNow"))}</span>${pct1(x.weight)}</div>
+        <div class="num"><label class="rb-l" for="rb-t-${i}">${esc(t("ui.rbTarget"))}</label><input class="rb-t" id="rb-t-${i}" data-t="${esc(x.t)}" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${state.targets[x.t]}"> %</div>
+        <div class="rb-do" id="rb-do-${i}"></div>
+        <div class="num rb-after" id="rb-after-${i}"></div>`).join("")}
+    </div>
+    <p class="rb-sum" id="rb-sum"></p>
+    <p class="small muted" style="margin:6px 0 0">${esc(t("ui.rbNote"))}</p>`;
+  const draw = () => {
+    const targets = Object.fromEntries(Object.entries(state.targets).map(([k, v]) => [k, (Number(v) || 0) / 100]));
+    const plan = rebalancePlan(positions, targets, { cash: (Number(state.cash) || 0) * rate, buyOnly: state.buyOnly, whole: state.whole });
+    plan.rows.forEach((r) => {
+      const i = positions.findIndex((x) => x.t === r.t);
+      const shares = num(Math.abs(r.shares), Number.isInteger(r.shares) ? 0 : 4);
+      const amount = fullMoney(inCur(Math.abs(r.amount)), cur);
+      // On phones the weight after it stands next to the action (the column is hidden there).
+      document.getElementById(`rb-do-${i}`).innerHTML = (r.shares > 0 ? `<span class="pill tone-good"><span class="dot"></span>${esc(t("ui.rbBuy", { n: shares, v: amount }))}</span>`
+        : r.shares < 0 ? `<span class="pill tone-critical"><span class="dot"></span>${esc(t("ui.rbSell", { n: shares, v: amount }))}</span>` : `<span class="muted small">${esc(t("ui.rbNone"))}</span>`)
+        + `<span class="rb-after-m small muted"> · ${esc(t("ui.rbAfter"))} ${pct1(r.afterWeight)}</span>`;
+      document.getElementById(`rb-after-${i}`).innerHTML = `<span class="rb-l">${esc(t("ui.rbAfter"))}</span>${pct1(r.afterWeight)}`;
+    });
+    const sum = plan.sumTargets;
+    document.getElementById("rb-sum").innerHTML = `<span class="${sum > 1.0005 ? "down" : ""}">${esc(t("ui.rbSum", { p: pct1(sum) }))}</span>${sum > 1.0005 ? ` <span class="down">${esc(t("ui.rbSumOver"))}</span>` : ""}${plan.left > 0.005 ? ` · ${esc(t("ui.rbLeft", { v: money(inCur(plan.left), cur) }))}` : ""}`;
+  };
+  const setAll = (tg) => { state.targets = tg; el.querySelectorAll(".rb-t").forEach((inp) => { inp.value = tg[inp.dataset.t]; }); setTargets(tg); draw(); };
+  el.querySelectorAll(".rb-t").forEach((inp) => inp.addEventListener("input", () => { state.targets[inp.dataset.t] = Number(inp.value) || 0; setTargets(state.targets); draw(); }));
+  document.getElementById("rb-equal").addEventListener("click", () => setAll(Object.fromEntries(positions.map((x) => [x.t, Math.floor(1000 / positions.length) / 10]))));
+  document.getElementById("rb-current").addEventListener("click", () => setAll(current()));
+  document.getElementById("rb-cash").addEventListener("input", (e) => { state.cash = Number(e.target.value) || 0; draw(); });
+  document.getElementById("rb-buy").addEventListener("change", (e) => { state.buyOnly = e.target.checked; draw(); });
+  document.getElementById("rb-whole").addEventListener("change", (e) => { state.whole = e.target.checked; draw(); });
+  draw();
 }
 
 // Exchange rates (USD per unit of a currency), for screenshots that show values in forints or euros.

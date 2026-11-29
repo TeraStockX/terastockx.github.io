@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "W {c}; ceny zagraniczne po dzisiejszym kursie.",
   "pfMoveTop": "Co poruszyło portfelem",
   "pfMoveTopSub": "Dla każdej pozycji: zmiana ceny, jej wpływ na wartość portfela i zmiana TeraScore w okresie.",
-  "pfMoveMonthly": "Według cen z końca miesiąca (brak jeszcze dziennych cen zamknięcia): {list}."
+  "pfMoveMonthly": "Według cen z końca miesiąca (brak jeszcze dziennych cen zamknięcia): {list}.", "rbTitle": "Rebalansowanie", "rbIntro": "Ustal docelowy udział każdej pozycji; obliczenie pokaże, co kupić lub sprzedać.", "rbEqual": "Równe wagi", "rbCurrent": "Obecne wagi", "rbCash": "Kwota do zainwestowania", "rbBuyOnly": "Tylko kupno (bez sprzedaży)", "rbWhole": "Całe akcje", "rbNow": "Teraz", "rbTarget": "Cel", "rbAction": "Do zrobienia", "rbAfter": "Potem", "rbBuy": "Kup {n} szt. ({v})", "rbSell": "Sprzedaj {n} szt. ({v})", "rbNone": "Nic do zrobienia", "rbSum": "Cele łącznie: {p}", "rbSumOver": "Ponad 100%: zmniejsz któryś z nich.", "rbLeft": "pozostała gotówka: {v}", "rbNote": "To tylko obliczenie, nie porada inwestycyjna: nie uwzględnia podatków, opłat ani zmian kursów, a liczbę akcji zaokrągla w dół."
  },
  "pulse": {
   "themes": {

@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "Valuutta {c}; ulkomaiset hinnat tämän päivän kurssilla.",
   "pfMoveTop": "Mikä liikutti salkkua",
   "pfMoveTopSub": "Omistuksittain: hinnanmuutos, sen vaikutus salkun arvoon ja TeraScoren muutos jakson aikana.",
-  "pfMoveMonthly": "Kuukauden lopun hinnoilla (päivittäisiä päätöskursseja ei vielä ole): {list}."
+  "pfMoveMonthly": "Kuukauden lopun hinnoilla (päivittäisiä päätöskursseja ei vielä ole): {list}.", "rbTitle": "Tasapainotus", "rbIntro": "Anna kullekin omistukselle haluttu osuus; laskelma näyttää, mitä pitäisi ostaa tai myydä.", "rbEqual": "Yhtä suuret painot", "rbCurrent": "Nykyiset painot", "rbCash": "Sijoitettava summa", "rbBuyOnly": "Vain ostot (ei myyntejä)", "rbWhole": "Kokonaiset osakkeet", "rbNow": "Nyt", "rbTarget": "Tavoite", "rbAction": "Tehtävä", "rbAfter": "Jälkeen", "rbBuy": "Osta {n} kpl ({v})", "rbSell": "Myy {n} kpl ({v})", "rbNone": "Ei tehtävää", "rbSum": "Tavoitteet yhteensä: {p}", "rbSumOver": "Yli 100 %: pienennä jotakin.", "rbLeft": "käteistä jää: {v}", "rbNote": "Vain laskelma, ei sijoitusneuvontaa: verot, kulut ja kurssimuutokset eivät ole mukana, ja osakemäärät pyöristetään alaspäin."
  },
  "pulse": {
   "themes": {

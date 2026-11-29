@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "{c}建て。外国の価格は本日の為替レートで換算。",
   "pfMoveTop": "ポートフォリオを動かした要因",
   "pfMoveTopSub": "各保有銘柄の期間中の価格変化、ポートフォリオ評価額への影響、TeraScoreの変化。",
-  "pfMoveMonthly": "月末価格を使用（日次終値はまだありません）：{list}。"
+  "pfMoveMonthly": "月末価格を使用（日次終値はまだありません）：{list}。", "rbTitle": "リバランス", "rbIntro": "各銘柄の目標比率を入力すると、そのために売買すべき量を計算します。", "rbEqual": "均等配分", "rbCurrent": "現在の比率", "rbCash": "追加投資額", "rbBuyOnly": "買いのみ（売らない）", "rbWhole": "株数を整数に", "rbNow": "現在", "rbTarget": "目標", "rbAction": "対応", "rbAfter": "調整後", "rbBuy": "{n}株買う（{v}）", "rbSell": "{n}株売る（{v}）", "rbNone": "対応不要", "rbSum": "目標の合計: {p}", "rbSumOver": "100%を超えています。どれかを下げてください。", "rbLeft": "残る現金: {v}", "rbNote": "計算のみで、投資助言ではありません。税金・手数料・価格変動は考慮せず、株数は切り捨てています。"
  },
  "pulse": {
   "themes": {

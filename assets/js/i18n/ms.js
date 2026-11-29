@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "Dalam {c}; harga asing pada kadar pertukaran hari ini.",
   "pfMoveTop": "Apa yang menggerakkan portfolio",
   "pfMoveTopSub": "Bagi setiap pegangan: perubahan harga, kesannya pada nilai portfolio dan perubahan TeraScore dalam tempoh itu.",
-  "pfMoveMonthly": "Dengan harga akhir bulan (belum ada harga tutup harian): {list}."
+  "pfMoveMonthly": "Dengan harga akhir bulan (belum ada harga tutup harian): {list}.", "rbTitle": "Pengimbangan semula", "rbIntro": "Tetapkan wajaran yang dikehendaki bagi setiap pegangan; pengiraan menunjukkan apa yang perlu dibeli atau dijual.", "rbEqual": "Wajaran sama", "rbCurrent": "Wajaran semasa", "rbCash": "Jumlah untuk dilaburkan", "rbBuyOnly": "Beli sahaja (tidak menjual)", "rbWhole": "Saham penuh", "rbNow": "Sekarang", "rbTarget": "Sasaran", "rbAction": "Tindakan", "rbAfter": "Selepas", "rbBuy": "Beli {n} ({v})", "rbSell": "Jual {n} ({v})", "rbNone": "Tiada tindakan", "rbSum": "Jumlah sasaran: {p}", "rbSumOver": "Melebihi 100%: kurangkan salah satu.", "rbLeft": "baki tunai: {v}", "rbNote": "Hanya pengiraan, bukan nasihat pelaburan: cukai, yuran dan perubahan harga tidak diambil kira, dan bilangan saham dibundarkan ke bawah."
  },
  "pulse": {
   "themes": {

@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "Dalam {c}; harga luar negeri dengan kurs hari ini.",
   "pfMoveTop": "Apa yang menggerakkan portofolio",
   "pfMoveTopSub": "Per kepemilikan: perubahan harga, dampaknya pada nilai portofolio, dan perubahan TeraScore selama periode.",
-  "pfMoveMonthly": "Dengan harga akhir bulan (belum ada harga penutupan harian): {list}."
+  "pfMoveMonthly": "Dengan harga akhir bulan (belum ada harga penutupan harian): {list}.", "rbTitle": "Penyeimbangan ulang", "rbIntro": "Tentukan bobot yang diinginkan untuk tiap posisi; perhitungan menunjukkan apa yang perlu dibeli atau dijual.", "rbEqual": "Bobot sama", "rbCurrent": "Bobot saat ini", "rbCash": "Jumlah yang diinvestasikan", "rbBuyOnly": "Hanya beli (tidak menjual)", "rbWhole": "Saham utuh", "rbNow": "Sekarang", "rbTarget": "Target", "rbAction": "Tindakan", "rbAfter": "Sesudah", "rbBuy": "Beli {n} ({v})", "rbSell": "Jual {n} ({v})", "rbNone": "Tidak ada tindakan", "rbSum": "Total target: {p}", "rbSumOver": "Lebih dari 100%: kurangi salah satunya.", "rbLeft": "sisa uang tunai: {v}", "rbNote": "Hanya perhitungan, bukan saran investasi: pajak, biaya, dan perubahan harga tidak diperhitungkan, dan jumlah saham dibulatkan ke bawah."
  },
  "pulse": {
   "themes": {

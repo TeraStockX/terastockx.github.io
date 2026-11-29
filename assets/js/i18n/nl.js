@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "In {c}; buitenlandse koersen tegen de wisselkoers van vandaag.",
   "pfMoveTop": "Wat de portefeuille bewoog",
   "pfMoveTopSub": "Per positie: koersverandering, het effect op de portefeuillewaarde en de TeraScore-verandering in de periode.",
-  "pfMoveMonthly": "Met slotkoersen aan het einde van de maand (nog geen dagelijkse slotkoersen): {list}."
+  "pfMoveMonthly": "Met slotkoersen aan het einde van de maand (nog geen dagelijkse slotkoersen): {list}.", "rbTitle": "Herbalanceren", "rbIntro": "Geef per positie het gewenste aandeel op; berekend wordt wat je daarvoor zou moeten kopen of verkopen.", "rbEqual": "Gelijke gewichten", "rbCurrent": "Huidige gewichten", "rbCash": "Te beleggen bedrag", "rbBuyOnly": "Alleen kopen (niets verkopen)", "rbWhole": "Hele aandelen", "rbNow": "Nu", "rbTarget": "Doel", "rbAction": "Te doen", "rbAfter": "Daarna", "rbBuy": "Kopen: {n} ({v})", "rbSell": "Verkopen: {n} ({v})", "rbNone": "Niets te doen", "rbSum": "Doelen samen: {p}", "rbSumOver": "Meer dan 100%: verlaag er een.", "rbLeft": "resterend geld: {v}", "rbNote": "Alleen een berekening, geen beleggingsadvies: belastingen, kosten en koersbewegingen tellen niet mee, en aantallen worden naar beneden afgerond."
  },
  "pulse": {
   "themes": {

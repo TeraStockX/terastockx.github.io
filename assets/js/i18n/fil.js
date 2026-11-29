@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "Sa {c}; ang mga dayuhang presyo ay sa palitan ngayong araw.",
   "pfMoveTop": "Ano ang nagpagalaw sa portfolio",
   "pfMoveTopSub": "Bawat hawak: pagbabago ng presyo, epekto nito sa halaga ng portfolio at pagbabago ng TeraScore sa panahong iyon.",
-  "pfMoveMonthly": "Gamit ang presyo sa katapusan ng buwan (wala pang pang-araw-araw na closing): {list}."
+  "pfMoveMonthly": "Gamit ang presyo sa katapusan ng buwan (wala pang pang-araw-araw na closing): {list}.", "rbTitle": "Pag-rebalance", "rbIntro": "Itakda ang nais na bahagi ng bawat hawak; ipapakita ng kalkulasyon kung ano ang bibilhin o ibebenta.", "rbEqual": "Pantay na timbang", "rbCurrent": "Kasalukuyang timbang", "rbCash": "Halagang ipupuhunan", "rbBuyOnly": "Bili lang (walang ibebenta)", "rbWhole": "Buong shares", "rbNow": "Ngayon", "rbTarget": "Target", "rbAction": "Gagawin", "rbAfter": "Pagkatapos", "rbBuy": "Bumili ng {n} ({v})", "rbSell": "Magbenta ng {n} ({v})", "rbNone": "Walang gagawin", "rbSum": "Kabuuan ng target: {p}", "rbSumOver": "Higit sa 100%: bawasan ang isa.", "rbLeft": "natitirang cash: {v}", "rbNote": "Kalkulasyon lang ito, hindi payo sa pamumuhunan: hindi kasama ang buwis, bayarin at galaw ng presyo, at ibinababa ang bilang ng shares."
  },
  "pulse": {
   "themes": {

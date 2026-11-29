@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "In {c}; prezzi esteri al cambio di oggi.",
   "pfMoveTop": "Cosa ha mosso il portafoglio",
   "pfMoveTopSub": "Per ogni posizione: variazione del prezzo, effetto sul valore del portafoglio e variazione del TeraScore nel periodo.",
-  "pfMoveMonthly": "Con prezzi di fine mese (ancora senza chiusure giornaliere): {list}."
+  "pfMoveMonthly": "Con prezzi di fine mese (ancora senza chiusure giornaliere): {list}.", "rbTitle": "Ribilanciamento", "rbIntro": "Indica il peso desiderato per ogni posizione; viene calcolato cosa comprare o vendere per raggiungerlo.", "rbEqual": "Pesi uguali", "rbCurrent": "Pesi attuali", "rbCash": "Importo da investire", "rbBuyOnly": "Solo acquisti (nessuna vendita)", "rbWhole": "Azioni intere", "rbNow": "Ora", "rbTarget": "Obiettivo", "rbAction": "Da fare", "rbAfter": "Dopo", "rbBuy": "Comprare {n} ({v})", "rbSell": "Vendere {n} ({v})", "rbNone": "Niente da fare", "rbSum": "Totale obiettivi: {p}", "rbSumOver": "Oltre il 100%: riduci uno dei pesi.", "rbLeft": "liquidità residua: {v}", "rbNote": "Solo un calcolo, non una consulenza: tasse, commissioni e variazioni di prezzo non sono considerate e il numero di azioni è arrotondato per difetto."
  },
  "pulse": {
   "themes": {

@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "V {c}; zahraniční ceny podle dnešního kurzu.",
   "pfMoveTop": "Co pohnulo portfoliem",
   "pfMoveTopSub": "U každé pozice: změna ceny, její vliv na hodnotu portfolia a změna TeraScore za období.",
-  "pfMoveMonthly": "S cenami ke konci měsíce (zatím bez denních uzavíracích cen): {list}."
+  "pfMoveMonthly": "S cenami ke konci měsíce (zatím bez denních uzavíracích cen): {list}.", "rbTitle": "Vyvážení", "rbIntro": "Zadejte požadovaný podíl každé pozice; výpočet ukáže, co koupit nebo prodat.", "rbEqual": "Stejné váhy", "rbCurrent": "Současné váhy", "rbCash": "Částka k investování", "rbBuyOnly": "Jen nákup (nic neprodávat)", "rbWhole": "Celé akcie", "rbNow": "Nyní", "rbTarget": "Cíl", "rbAction": "Co udělat", "rbAfter": "Potom", "rbBuy": "Koupit {n} ks ({v})", "rbSell": "Prodat {n} ks ({v})", "rbNone": "Nic není třeba", "rbSum": "Cíle celkem: {p}", "rbSumOver": "Více než 100 %: některý snižte.", "rbLeft": "zbývající hotovost: {v}", "rbNote": "Jen výpočet, ne investiční doporučení: daně, poplatky ani změny cen nezohledňuje a počet akcií zaokrouhluje dolů."
  },
  "pulse": {
   "themes": {

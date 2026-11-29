@@ -304,7 +304,7 @@ export default {
   "contact": "联系",
   "marketToday": "今日市场",
   "marketMore": "市场与事件",
-  "eventsTitle": "重大公司事件（8-K）"
+  "eventsTitle": "重大公司事件（8-K）", "rbTitle": "再平衡", "rbIntro": "为每项持仓设定目标比例，即可算出需要买入或卖出多少。", "rbEqual": "等权重", "rbCurrent": "当前权重", "rbCash": "追加投资金额", "rbBuyOnly": "只买入（不卖出）", "rbWhole": "整股", "rbNow": "现在", "rbTarget": "目标", "rbAction": "操作", "rbAfter": "调整后", "rbBuy": "买入 {n} 股（{v}）", "rbSell": "卖出 {n} 股（{v}）", "rbNone": "无需操作", "rbSum": "目标合计：{p}", "rbSumOver": "超过 100%：请调低其中一项。", "rbLeft": "剩余现金：{v}", "rbNote": "仅为计算，并非投资建议：不考虑税费、佣金和价格变动，股数向下取整。"
  },
  "pulse": {
   "themes": {

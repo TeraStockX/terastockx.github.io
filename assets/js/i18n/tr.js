@@ -321,7 +321,7 @@ export default {
   "pfMoveChartSub": "{c} cinsinden; yabancı fiyatlar bugünkü kurla.",
   "pfMoveTop": "Portföyü ne hareket ettirdi",
   "pfMoveTopSub": "Her varlık için dönemdeki fiyat değişimi, portföy değerine etkisi ve TeraScore değişimi.",
-  "pfMoveMonthly": "Ay sonu fiyatlarıyla (henüz günlük kapanış yok): {list}."
+  "pfMoveMonthly": "Ay sonu fiyatlarıyla (henüz günlük kapanış yok): {list}.", "rbTitle": "Yeniden dengeleme", "rbIntro": "Her pozisyon için istediğiniz payı girin; hesaplama ne alınıp satılacağını gösterir.", "rbEqual": "Eşit ağırlık", "rbCurrent": "Mevcut ağırlıklar", "rbCash": "Yatırılacak tutar", "rbBuyOnly": "Yalnızca alım (satış yok)", "rbWhole": "Tam hisse", "rbNow": "Şimdi", "rbTarget": "Hedef", "rbAction": "Yapılacak", "rbAfter": "Sonra", "rbBuy": "{n} adet al ({v})", "rbSell": "{n} adet sat ({v})", "rbNone": "Yapılacak bir şey yok", "rbSum": "Hedefler toplamı: {p}", "rbSumOver": "%100'ün üzerinde: birini azaltın.", "rbLeft": "kalan nakit: {v}", "rbNote": "Yalnızca bir hesaplamadır, yatırım tavsiyesi değildir: vergiler, ücretler ve fiyat değişimleri dikkate alınmaz, hisse adetleri aşağı yuvarlanır."
  },
  "pulse": {
   "themes": {
