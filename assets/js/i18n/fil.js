@@ -521,7 +521,7 @@ export default {
   "readingN": "Binabasa ang larawan {i} sa {n}… {p}%",
   "foundImages": "Mga nakilalang hawak: {n} (mula sa {k} larawan)",
   "estimated": "≈ halaga ÷ presyo, pakisuri"
- },
+ , "summary": "{ok} handa, {c} titingnan", "checkIt": "Tingnan ang bilang ng shares", "conflict": "Hindi magkatugma ang mga nabasang numero, tingnan ang bilang ng shares", "noShares": "Hindi makita ang bilang ng shares sa larawan, ilagay ito", "classPick": "Aling share class?", "unknown": "Hindi nakilala ang kumpanya", "pick": "Ticker o pangalan ng kumpanya", "maybe": "Baka:", "needCompany": "Pumili ng kumpanya para sa bawat may-tsek na hilera.", "valueOnly": "Kapag halaga lang ang makikita sa larawan, tinantiya mula rito ang bilang ng shares (maaaring bahagyang iba ang presyo ng app sa amin): tingnan ang mga ito o magdagdag ng larawang may bilang ng shares."},
  "dq": {
   "partial": "Bahagya",
   "partialTitle": "Bahagyang pagsusuri: {p}% ng TeraScore ang may batayang datos. Hindi na-score dahil kulang ang datos (binibilang na hindi hihigit sa 50): {d}.",

@@ -521,7 +521,7 @@ export default {
   "readingN": "Läser bild {i} av {n}… {p} %",
   "foundImages": "Igenkända innehav: {n} (från {k} bilder)",
   "estimated": "≈ värde ÷ kurs, kontrollera"
- },
+ , "summary": "{ok} klara, {c} att kontrollera", "checkIt": "Kontrollera antalet aktier", "conflict": "De lästa siffrorna stämmer inte överens, kontrollera antalet aktier", "noShares": "Antalet aktier syns inte på bilden, fyll i det", "classPick": "Vilket aktieslag?", "unknown": "Bolaget kändes inte igen", "pick": "Ticker eller bolagsnamn", "maybe": "Kanske:", "needCompany": "Välj bolag för varje markerad rad.", "valueOnly": "Där bilden bara visar värdet är antalet aktier uppskattat utifrån det (appens kurs kan skilja sig lite från vår): kontrollera dessa eller lägg till en bild som visar antalet aktier."},
  "dq": {
   "partial": "Ofullständig",
   "partialTitle": "Ofullständig analys: {p} % av TeraScore bygger på data. Ej poängsatt på grund av brist på data (räknas som högst 50): {d}.",

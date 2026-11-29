@@ -712,14 +712,24 @@ button.hero-stat:focus-visible { outline: 2px solid var(--accent); outline-offse
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--accent-soft); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
-.ocr-table input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
-.ocr-table .ocr-n { width: 110px; }
 .ocr-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
-.ocr-table td { white-space: normal; vertical-align: middle; }
-.ocr-table td:first-child { width: 30px; padding-right: 4px; }
-.ocr-table .ocr-n { width: 84px; }
-.ocr-note { margin-top: 4px; font-size: 12px; }
-@media (max-width: 640px) { .ocr-table .co-txt .cname { max-width: 120px; } .ocr-table .ocr-n { width: 72px; } }
+.ocr-note { font-size: 12px; }
+/* The import's review: one card per holding, with the strip of the screenshot it was read from. */
+.ocr-sum { margin: 4px 0 0; font-weight: 600; }
+.ocr-list { display: grid; gap: 8px; }
+.ocr-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; align-items: start; padding: 10px 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border); }
+.ocr-item.warn { border-color: rgba(245, 176, 65, .55); background: rgba(245, 176, 65, .07); }
+.ocr-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 8px; accent-color: var(--accent); }
+.ocr-main { min-width: 0; display: grid; gap: 6px; }
+.ocr-pic { display: block; max-width: 100%; max-height: 56px; width: auto; border-radius: 8px; border: 1px solid var(--border); }
+.ocr-item .ocr-n { width: 96px; margin-top: 2px; }
+.warn-t { color: #f5b041; }
+.ocr-q b { font-weight: 600; }
+.ocr-hints { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ocr-hint { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--glass-strong); color: var(--text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.ocr-hint:hover { border-color: var(--accent); }
+.ocr-cls { margin-left: 6px; max-width: 100%; }
+@media (max-width: 640px) { .ocr-item { grid-template-columns: auto minmax(0, 1fr); } .ocr-item .ocr-n { grid-column: 2; width: 120px; } }
 .ocr-table { table-layout: fixed; width: 100%; }
 .ocr-table th:first-child, .ocr-table td:first-child { width: 34px; }
 .ocr-table th:last-child, .ocr-table td:last-child { width: 100px; }

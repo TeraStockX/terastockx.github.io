@@ -521,7 +521,7 @@ export default {
   "readingN": "Odczytywanie obrazu {i} z {n}… {p}%",
   "foundImages": "Rozpoznane pozycje: {n} (z obrazów: {k})",
   "estimated": "≈ wartość ÷ kurs, sprawdź"
- },
+ , "summary": "{ok} gotowe, {c} do sprawdzenia", "checkIt": "Sprawdź liczbę akcji", "conflict": "Odczytane liczby się nie zgadzają, sprawdź liczbę akcji", "noShares": "Na obrazie nie widać liczby akcji, wpisz ją", "classPick": "Która seria akcji?", "unknown": "Nie rozpoznano spółki", "pick": "Ticker lub nazwa spółki", "maybe": "Może:", "needCompany": "Wybierz spółkę w każdym zaznaczonym wierszu.", "valueOnly": "Gdy obraz pokazuje tylko wartość, liczba akcji jest z niej szacowana (kurs w aplikacji może się nieco różnić od naszego): sprawdź te pozycje albo dodaj obraz, na którym widać liczbę akcji."},
  "dq": {
   "partial": "Częściowa",
   "partialTitle": "Analiza częściowa: {p}% TeraScore opiera się na danych. Nieocenione z powodu braku danych (liczą się najwyżej jako 50): {d}.",

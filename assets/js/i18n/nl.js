@@ -521,7 +521,7 @@ export default {
   "readingN": "Afbeelding {i} van {n} lezen… {p}%",
   "foundImages": "Herkende posities: {n} (uit {k} afbeeldingen)",
   "estimated": "≈ waarde ÷ koers, graag controleren"
- },
+ , "summary": "{ok} klaar, {c} te controleren", "checkIt": "Controleer het aantal aandelen", "conflict": "De gelezen getallen kloppen niet met elkaar, controleer het aantal aandelen", "noShares": "Geen aantal aandelen op de afbeelding, vul het in", "classPick": "Welke aandelenklasse?", "unknown": "Bedrijf niet herkend", "pick": "Ticker of bedrijfsnaam", "maybe": "Misschien:", "needCompany": "Kies het bedrijf voor elke aangevinkte regel.", "valueOnly": "Waar een afbeelding alleen de waarde toont, is het aantal aandelen daaruit geschat (de koers in de app kan iets afwijken van de onze): controleer deze of voeg een afbeelding toe met het aantal aandelen."},
  "dq": {
   "partial": "Gedeeltelijk",
   "partialTitle": "Gedeeltelijke analyse: {p}% van de TeraScore is gebaseerd op gegevens. Niet beoordeeld door gebrek aan gegevens (telt hooguit als 50): {d}.",

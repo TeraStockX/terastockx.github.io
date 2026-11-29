@@ -521,7 +521,7 @@ export default {
   "readingN": "Læser billede {i} af {n}… {p} %",
   "foundImages": "Genkendte beholdninger: {n} (fra {k} billeder)",
   "estimated": "≈ værdi ÷ kurs, kontrollér venligst"
- },
+ , "summary": "{ok} klar, {c} skal tjekkes", "checkIt": "Tjek antallet af aktier", "conflict": "De aflæste tal passer ikke sammen, tjek antallet af aktier", "noShares": "Antallet af aktier ses ikke på billedet, indtast det", "classPick": "Hvilken aktieklasse?", "unknown": "Virksomheden blev ikke genkendt", "pick": "Ticker eller virksomhedsnavn", "maybe": "Måske:", "needCompany": "Vælg virksomheden for hver markeret række.", "valueOnly": "Hvor billedet kun viser værdien, er antallet af aktier anslået ud fra den (appens kurs kan afvige lidt fra vores): tjek disse, eller tilføj et billede, der viser antallet af aktier."},
  "dq": {
   "partial": "Delvis",
   "partialTitle": "Delvis analyse: {p} % af TeraScore bygger på data. Ikke vurderet på grund af manglende data (tæller højst som 50): {d}.",

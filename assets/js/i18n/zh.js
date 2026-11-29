@@ -508,7 +508,7 @@ export default {
   "readingN": "正在读取第 {i} 张图片（共 {n} 张）… {p}%",
   "foundImages": "识别出的持仓：{n}（来自 {k} 张图片）",
   "estimated": "≈ 市值 ÷ 价格，请核对"
- },
+ , "summary": "{ok} 项可添加，{c} 项需核对", "checkIt": "请核对股数", "conflict": "读取的数字对不上，请核对股数", "noShares": "图片中没有股数，请填写", "classPick": "哪类股票？", "unknown": "未识别出公司", "pick": "代码或公司名称", "maybe": "可能是：", "needCompany": "请为每个勾选的行选择公司。", "valueOnly": "图片只显示市值时，股数是据此估算的（应用的价格可能与我们的略有不同）：请核对这些行，或添加显示股数的图片。"},
  "dq": {
   "partial": "部分",
   "partialTitle": "部分分析：TeraScore 的 {p}% 有数据支撑。因缺少数据未评分（最多按 50 分计算）：{d}。",

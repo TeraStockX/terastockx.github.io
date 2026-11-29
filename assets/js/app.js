@@ -2194,57 +2194,90 @@ function wireScreenshotImport(rows, save) {
     if (!images.length) return;
     status(t("ocr.loading"));
     panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    let found;
+    let found, unknown;
     try {
       const [ocr, fx] = await Promise.all([import("./ocr-import.js"), loadFx()]);
       // European ETFs are recognised by their ticker alone ("VUAG"); prices in their own currency.
-      const lookup = ocr.buildLookup([...new Set(rows.values())].map((r) => ({ t: r.dt || r.t, n: r.n, mc: r.mc ?? r.aum ?? 0, px: r.ucits ? r.pxLocal : r.px })), fx);
+      const lookup = ocr.buildLookup([...new Set(rows.values())].map((r) => ({ t: r.dt || r.t, n: r.n, mc: r.mc ?? r.aum ?? 0, px: r.ucits ? r.pxLocal : r.px, cur: r.ucits ? r.cur : "USD", cl: r.cl })), fx);
       let current = 0;
       const progress = (p, phase) => status(phase !== "read" ? t("ocr.loading")
         : images.length > 1 ? t("ocr.readingN", { i: current + 1, n: images.length, p: Math.round(p * 100) }) : t("ocr.reading", { p: Math.round(p * 100) }));
       const reader = await ocr.createReader(progress);
-      const lists = [];
+      const lists = [], ctx = {};
       try {
         for (current = 0; current < images.length; current++) {
           const canvas = await ocr.prepareImage(images[current]);
-          lists.push(ocr.parseHoldings(ocr.groupRows(await reader.read(canvas), { detailed: true }), lookup));
+          lists.push(await ocr.readScreenshot(reader, canvas, lookup, ctx, images[current]));
         }
       } finally {
         await reader.close();
       }
-      found = ocr.mergeHoldings(lists);
+      const merged = ocr.mergeHoldings(lists);
+      found = [...merged];
+      unknown = merged.unknown || [];
     } catch (e) {
       box(`<p>${esc(t("ocr.failed", { e: e.message || String(e) }))}</p><button class="btn" type="button" id="ocr-cancel">${esc(t("ocr.close"))}</button>`);
       closeBtn();
       return;
     }
-    if (!found.length) {
+    if (!found.length && !unknown.length) {
       box(`<p style="margin-top:0">${esc(t("ocr.none"))}</p><p class="small muted">${esc(t("ocr.hint"))}</p><button class="btn" type="button" id="ocr-cancel">${esc(t("ocr.close"))}</button>`);
       closeBtn();
       return;
     }
     const cur = new Map(getPortfolio().map((h) => [h.t, h.shares]));
     const watch = new Set(getWatch());
-    const title = images.length > 1 ? t("ocr.foundImages", { n: found.length, k: images.length }) : t("ocr.found", { n: found.length });
+    // One list: the recognised holdings (sure ones ticked), then the ones whose company is to be chosen.
+    const items = [...found.map((h) => ({ ...h, kind: "h" })), ...unknown.map((u) => ({ ...u, kind: "u", t: null, sure: false }))];
+    const okN = items.filter((x) => x.kind === "h" && x.sure && isNum(x.shares)).length;
+    const title = images.length > 1 ? t("ocr.foundImages", { n: items.length, k: images.length }) : t("ocr.found", { n: items.length });
+    const NOTE = { estimated: "ocr.estimated", check: "ocr.checkIt", conflict: "ocr.conflict", noShares: "ocr.noShares", class: "ocr.classPick" };
+    const who = (tk) => {
+      const r = rows.get(tk) || { t: tk, n: "" };
+      return r.etf
+        ? `<div class="co">${letterLogo({ t: tk, n: r.n })}<div class="co-txt"><div class="co-top"><span class="tick">${esc(tk)}</span><span class="badge">ETF</span></div><div class="cname small">${esc(r.n)}</div></div></div>`
+        : companyCell(r, { star: false, watch });
+    };
+    const itemHtml = (x, i) => `<div class="ocr-item${x.sure && isNum(x.shares) ? "" : " warn"}" data-i="${i}">
+      <input type="checkbox" class="ocr-on" data-i="${i}" ${x.kind === "h" && x.sure && isNum(x.shares) ? "checked" : ""} aria-label="${esc(x.t || x.name || "?")}">
+      <div class="ocr-main">
+        ${x.kind === "h" ? `<div class="ocr-who">${who(x.t)}</div>` : `<div class="small ocr-q">${esc(t("ocr.unknown"))}${x.name ? ` <b lang="en">„${esc(x.name)}”</b>` : ""}</div>
+          ${pickerField(`ocr-pick-${i}`, t("ocr.pick"))}
+          ${x.hints?.length ? `<div class="ocr-hints small"><span class="muted">${esc(t("ocr.maybe"))}</span> ${x.hints.map((tk) => `<button type="button" class="chip ocr-hint" data-i="${i}" data-t="${esc(tk)}">${esc(tk)}</button>`).join("")}</div>` : ""}
+          <div class="ocr-chosen" id="ocr-chosen-${i}"></div>`}
+        ${x.thumb ? `<img class="ocr-pic" src="${x.thumb}" alt="" loading="lazy">` : ""}
+        ${x.kind === "h" && x.alts?.length ? `<label class="small ocr-note">${esc(t("ocr.classPick"))} <select class="select ocr-cls" data-i="${i}">${[x.t, ...x.alts].map((tk) => `<option value="${esc(tk)}">${esc(tk)} · ${esc(coName(rows.get(tk) || { t: tk, n: "" }))}</option>`).join("")}</select></label>`
+          : x.kind === "h" && x.note && NOTE[x.note] ? `<div class="small ocr-note warn-t">${esc(t(NOTE[x.note]))}</div>` : ""}
+        ${x.kind === "h" && cur.has(x.t) ? `<div class="small muted ocr-note">${esc(t("ocr.inPortfolio", { n: num(cur.get(x.t), Number.isInteger(cur.get(x.t)) ? 0 : 2) }))}</div>` : ""}
+      </div>
+      <input class="pf-shares ocr-n" type="number" min="0" step="any" inputmode="decimal" data-i="${i}" value="${isNum(x.shares) ? x.shares : ""}" placeholder="?" aria-label="${esc(t("ui.pfShares"))} ${esc(x.t || x.name || "")}">
+    </div>`;
     box(`<div class="score-name">${esc(title)}</div>
-      <p class="small muted" style="margin:6px 0 12px">${esc(t("ocr.check"))} ${esc(t("ocr.privacy"))}</p>
-      <div class="table-wrap"><table class="list ocr-table"><thead><tr><th aria-label="✓"></th><th>${esc(t("ui.company"))}</th><th class="num">${esc(t("ui.pfShares"))}</th></tr></thead><tbody>
-      ${found.map((h, i) => {
-        const r = rows.get(h.t) || { t: h.t, n: "" };
-        const who = r.etf
-          ? `<div class="co">${letterLogo({ t: h.t, n: r.n })}<div class="co-txt"><div class="co-top"><span class="tick">${esc(h.t)}</span><span class="badge">ETF</span></div><div class="cname small">${esc(r.n)}</div></div></div>`
-          : companyCell(r, { star: false, watch });
-        return `<tr><td><input type="checkbox" class="ocr-on" data-i="${i}" ${h.sure && isNum(h.shares) ? "checked" : ""} aria-label="${esc(h.t)}"></td>
-          <td>${who}${cur.has(h.t) ? `<div class="small muted ocr-note">${esc(t("ocr.inPortfolio", { n: num(cur.get(h.t), Number.isInteger(cur.get(h.t)) ? 0 : 2) }))}</div>` : ""}</td>
-          <td class="num"><input class="pf-shares ocr-n" type="number" min="0" step="any" inputmode="decimal" data-i="${i}" value="${isNum(h.shares) ? h.shares : ""}" placeholder="?" aria-label="${esc(t("ui.pfShares"))} ${esc(h.t)}">${h.src === "value" ? `<div class="small muted ocr-note">${esc(t("ocr.estimated"))}</div>` : ""}</td></tr>`;
-      }).join("")}
-      </tbody></table></div>
+      <p class="ocr-sum">${esc(t("ocr.summary", { ok: okN, c: items.length - okN }))}</p>
+      <p class="small muted" style="margin:4px 0 12px">${esc(t("ocr.check"))} ${esc(t("ocr.privacy"))}</p>
+      ${found.some((h) => h.src === "value") ? `<p class="small session-note glass">${esc(t("ocr.valueOnly"))}</p>` : ""}
+      <div class="ocr-list">${items.map(itemHtml).join("")}</div>
       <div class="ocr-actions"><button class="btn btn-primary" type="button" id="ocr-add">${esc(t("ocr.add"))}</button><button class="btn" type="button" id="ocr-cancel">${esc(t("ocr.cancel"))}</button><span class="small muted" id="ocr-msg"></span></div>`);
-    panel.querySelectorAll(".ocr-n").forEach((inp) => inp.addEventListener("input", () => { const cb = panel.querySelector(`.ocr-on[data-i="${inp.dataset.i}"]`); if (cb && Number(inp.value) > 0) cb.checked = true; }));
+    const tick = (i) => { const cb = panel.querySelector(`.ocr-on[data-i="${i}"]`); if (cb) cb.checked = true; };
+    panel.querySelectorAll(".ocr-n").forEach((inp) => inp.addEventListener("input", () => { if (Number(inp.value) > 0 && (items[inp.dataset.i].kind === "h" || items[inp.dataset.i].t)) tick(inp.dataset.i); }));
+    panel.querySelectorAll(".ocr-cls").forEach((sel) => sel.addEventListener("change", () => { items[sel.dataset.i].t = sel.value; tick(sel.dataset.i); }));
+    // Unknown rows: the company is chosen with the search field or one of the suggestions.
+    const allRows = [...new Set(rows.values())];
+    const choose = (i, row) => {
+      items[i].t = row.dt || row.t;
+      const el = document.getElementById(`ocr-chosen-${i}`);
+      if (el) el.innerHTML = who(items[i].t);
+      const inp = document.getElementById(`ocr-pick-${i}`);
+      if (inp) inp.value = items[i].t;
+      if (Number(panel.querySelector(`.ocr-n[data-i="${i}"]`).value) > 0) tick(i);
+    };
+    items.forEach((x, i) => { if (x.kind === "u") attachPicker(document.getElementById(`ocr-pick-${i}`), searchItems(allRows), (row) => choose(i, row)); });
+    panel.querySelectorAll(".ocr-hint").forEach((b) => b.addEventListener("click", () => { const row = rows.get(b.dataset.t); if (row) choose(Number(b.dataset.i), row); }));
     closeBtn();
     document.getElementById("ocr-add").addEventListener("click", () => {
-      const picked = [...panel.querySelectorAll(".ocr-on")].filter((cb) => cb.checked).map((cb) => ({ t: found[Number(cb.dataset.i)].t, n: Number(panel.querySelector(`.ocr-n[data-i="${cb.dataset.i}"]`).value) }));
+      const picked = [...panel.querySelectorAll(".ocr-on")].filter((cb) => cb.checked).map((cb) => ({ i: Number(cb.dataset.i), t: items[Number(cb.dataset.i)].t, n: Number(panel.querySelector(`.ocr-n[data-i="${cb.dataset.i}"]`).value) }));
       if (!picked.length) { panel.innerHTML = ""; return; }
+      if (picked.some((x) => !x.t)) { document.getElementById("ocr-msg").textContent = t("ocr.needCompany"); return; }
       if (picked.some((x) => !(x.n > 0))) { document.getElementById("ocr-msg").textContent = t("ocr.needShares"); return; }
       const list = getPortfolio();
       for (const x of picked) {

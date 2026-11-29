@@ -521,7 +521,7 @@ export default {
   "readingN": "Lendo a imagem {i} de {n}… {p}%",
   "foundImages": "Posições reconhecidas: {n} (de {k} imagens)",
   "estimated": "≈ valor ÷ preço, confira"
- },
+ , "summary": "{ok} prontas, {c} para verificar", "checkIt": "Verifique o número de ações", "conflict": "Os números lidos não coincidem, verifique o número de ações", "noShares": "O número de ações não aparece na imagem, digite-o", "classPick": "Qual classe de ações?", "unknown": "Empresa não reconhecida", "pick": "Ticker ou nome da empresa", "maybe": "Talvez:", "needCompany": "Escolha a empresa em cada linha marcada.", "valueOnly": "Quando a imagem mostra só o valor, o número de ações é estimado a partir dele (o preço do app pode diferir um pouco do nosso): verifique essas linhas ou adicione uma imagem que mostre o número de ações."},
  "dq": {
   "partial": "Parcial",
   "partialTitle": "Análise parcial: {p}% do TeraScore se baseia em dados. Não avaliado por falta de dados (conta no máximo como 50): {d}.",

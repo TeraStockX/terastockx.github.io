@@ -521,7 +521,7 @@ export default {
   "readingN": "Luetaan kuvaa {i}/{n}… {p} %",
   "foundImages": "Tunnistetut omistukset: {n} ({k} kuvasta)",
   "estimated": "≈ arvo ÷ hinta, tarkista"
- },
+ , "summary": "{ok} valmiina, {c} tarkistettavana", "checkIt": "Tarkista osakkeiden määrä", "conflict": "Luetut luvut eivät täsmää, tarkista osakkeiden määrä", "noShares": "Kuvassa ei näy osakkeiden määrää, kirjoita se", "classPick": "Mikä osakesarja?", "unknown": "Yhtiötä ei tunnistettu", "pick": "Tunnus tai yhtiön nimi", "maybe": "Ehkä:", "needCompany": "Valitse yhtiö jokaiselle valitulle riville.", "valueOnly": "Kun kuvassa näkyy vain arvo, osakkeiden määrä on arvioitu siitä (sovelluksen kurssi voi poiketa hieman meidän kurssistamme): tarkista nämä tai lisää kuva, jossa näkyy osakkeiden määrä."},
  "dq": {
   "partial": "Osittainen",
   "partialTitle": "Osittainen analyysi: {p} % TeraScoresta perustuu tietoihin. Ei pisteytetty tietojen puuttuessa (lasketaan enintään 50:nä): {d}.",

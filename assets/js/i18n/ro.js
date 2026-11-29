@@ -521,7 +521,7 @@ export default {
   "readingN": "Se citește imaginea {i} din {n}… {p}%",
   "foundImages": "Poziții recunoscute: {n} (din {k} imagini)",
   "estimated": "≈ valoare ÷ preț, te rog verifică"
- },
+ , "summary": "{ok} gata, {c} de verificat", "checkIt": "Verifică numărul de acțiuni", "conflict": "Numerele citite nu se potrivesc, verifică numărul de acțiuni", "noShares": "Numărul de acțiuni nu se vede în imagine, introdu-l", "classPick": "Ce clasă de acțiuni?", "unknown": "Companie nerecunoscută", "pick": "Ticker sau numele companiei", "maybe": "Poate:", "needCompany": "Alege compania pentru fiecare rând bifat.", "valueOnly": "Unde imaginea arată doar valoarea, numărul de acțiuni este estimat din ea (prețul din aplicație poate diferi puțin de al nostru): verifică aceste rânduri sau adaugă o imagine care arată numărul de acțiuni."},
  "dq": {
   "partial": "Parțială",
   "partialTitle": "Analiză parțială: {p}% din TeraScore se bazează pe date. Neevaluat din lipsă de date (contează cel mult 50): {d}.",

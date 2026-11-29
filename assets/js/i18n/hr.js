@@ -521,7 +521,7 @@ export default {
   "readingN": "Čitanje slike {i} od {n}… {p}%",
   "foundImages": "Prepoznate pozicije: {n} (sa slika: {k})",
   "estimated": "≈ vrijednost ÷ cijena, provjerite"
- },
+ , "summary": "{ok} spremno, {c} za provjeru", "checkIt": "Provjeri broj dionica", "conflict": "Pročitani brojevi se ne slažu, provjeri broj dionica", "noShares": "Na slici se ne vidi broj dionica, upiši ga", "classPick": "Koja klasa dionica?", "unknown": "Tvrtka nije prepoznata", "pick": "Ticker ili naziv tvrtke", "maybe": "Možda:", "needCompany": "Odaberi tvrtku za svaki označeni redak.", "valueOnly": "Gdje slika prikazuje samo vrijednost, broj dionica procijenjen je iz nje (cijena u aplikaciji može malo odstupati od naše): provjeri te retke ili dodaj sliku na kojoj se vidi broj dionica."},
  "dq": {
   "partial": "Djelomično",
   "partialTitle": "Djelomična analiza: {p}% TeraScorea temelji se na podacima. Nije ocijenjeno zbog nedostatka podataka (računa se najviše kao 50): {d}.",

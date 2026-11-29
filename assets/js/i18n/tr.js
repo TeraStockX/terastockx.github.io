@@ -521,7 +521,7 @@ export default {
   "readingN": "Görüntü okunuyor ({i}/{n})… %{p}",
   "foundImages": "Tanınan varlıklar: {n} ({k} görüntüden)",
   "estimated": "≈ değer ÷ fiyat, lütfen kontrol edin"
- },
+ , "summary": "{ok} hazır, {c} kontrol edilecek", "checkIt": "Hisse adedini kontrol edin", "conflict": "Okunan sayılar birbirini tutmuyor, hisse adedini kontrol edin", "noShares": "Görselde hisse adedi görünmüyor, lütfen girin", "classPick": "Hangi hisse sınıfı?", "unknown": "Şirket tanınmadı", "pick": "Kod veya şirket adı", "maybe": "Belki:", "needCompany": "İşaretli her satır için şirketi seçin.", "valueOnly": "Görsel yalnızca değeri gösteriyorsa hisse adedi buradan tahmin edildi (uygulamanın fiyatı bizimkinden biraz farklı olabilir): bunları kontrol edin veya hisse adedini gösteren bir görsel ekleyin."},
  "dq": {
   "partial": "Kısmi",
   "partialTitle": "Kısmi analiz: TeraScore'un %{p} kadarı veriye dayanıyor. Veri eksikliği nedeniyle puanlanmadı (en fazla 50 sayılır): {d}.",

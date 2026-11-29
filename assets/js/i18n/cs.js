@@ -521,7 +521,7 @@ export default {
   "readingN": "Čtení obrázku {i} z {n}… {p} %",
   "foundImages": "Rozpoznané pozice: {n} (z obrázků: {k})",
   "estimated": "≈ hodnota ÷ cena, zkontrolujte"
- },
+ , "summary": "{ok} připraveno, {c} ke kontrole", "checkIt": "Zkontrolujte počet akcií", "conflict": "Přečtená čísla si neodpovídají, zkontrolujte počet akcií", "noShares": "Na obrázku není vidět počet akcií, zadejte ho", "classPick": "Která třída akcií?", "unknown": "Společnost nebyla rozpoznána", "pick": "Ticker nebo název společnosti", "maybe": "Možná:", "needCompany": "U každého označeného řádku vyberte společnost.", "valueOnly": "Kde obrázek ukazuje jen hodnotu, je počet akcií z ní odhadnut (cena v aplikaci se může mírně lišit od naší): tyto položky zkontrolujte, nebo přidejte obrázek, na kterém je vidět počet akcií."},
  "dq": {
   "partial": "Částečná",
   "partialTitle": "Částečná analýza: {p} % TeraScore stojí na datech. Nehodnoceno kvůli chybějícím datům (počítá se nejvýše jako 50): {d}.",

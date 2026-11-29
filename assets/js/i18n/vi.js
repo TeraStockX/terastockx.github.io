@@ -521,7 +521,7 @@ export default {
   "readingN": "Đang đọc ảnh {i} / {n}… {p}%",
   "foundImages": "Khoản nắm giữ nhận dạng được: {n} (từ {k} ảnh)",
   "estimated": "≈ giá trị ÷ giá, vui lòng kiểm tra"
- },
+ , "summary": "{ok} sẵn sàng, {c} cần kiểm tra", "checkIt": "Hãy kiểm tra số cổ phiếu", "conflict": "Các số đọc được không khớp nhau, hãy kiểm tra số cổ phiếu", "noShares": "Không thấy số cổ phiếu trên ảnh, hãy nhập vào", "classPick": "Loại cổ phiếu nào?", "unknown": "Không nhận ra công ty", "pick": "Mã hoặc tên công ty", "maybe": "Có thể:", "needCompany": "Hãy chọn công ty cho mỗi dòng đã đánh dấu.", "valueOnly": "Khi ảnh chỉ hiển thị giá trị, số cổ phiếu được ước tính từ giá trị đó (giá trên ứng dụng có thể hơi khác giá của chúng tôi): hãy kiểm tra các dòng này hoặc thêm ảnh có hiển thị số cổ phiếu."},
  "dq": {
   "partial": "Một phần",
   "partialTitle": "Phân tích một phần: {p}% TeraScore dựa trên dữ liệu. Không chấm điểm được do thiếu dữ liệu (tính tối đa 50): {d}.",

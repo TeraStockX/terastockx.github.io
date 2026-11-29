@@ -878,74 +878,117 @@ test("Gaps filled from other lines: EBIT estimate, debt-free companies, complete
   assert.ok(Array.isArray(a.missing) && a.estimated.includes("totalDebt"));
 });
 
-test("Screenshot import: tickers, names and share counts from recognised text", async () => {
-  const { buildLookup, parseHoldings, parseNumber, sharesIn, groupRows } = await import("../assets/js/ocr-import.js");
-  const lookup = buildLookup([
-    { t: "AAPL", n: "Apple Inc.", mc: 3e12 }, { t: "NVDA", n: "NVIDIA CORP", mc: 4e12 }, { t: "MSFT", n: "Microsoft Corporation", mc: 3e12 },
-    { t: "KO", n: "Coca-Cola Co", mc: 3e11 }, { t: "ALL", n: "Allstate Corp", mc: 5e10 }, { t: "VOO", n: "Vanguard S&P 500 ETF", mc: 0 },
-    { t: "BRK.B", n: "Berkshire Hathaway Inc. Class B", mc: 1e12 }, { t: "T", n: "AT&T Inc.", mc: 2e11 },
-  ]);
-  assert.equal(parseNumber("1,234.5"), 1234.5);
-  assert.equal(parseNumber("1 234,5"), 1234.5);
-  assert.equal(parseNumber("12,5"), 12.5);
-  assert.equal(parseNumber("1.234.567"), 1234567);
-  assert.deepEqual(sharesIn("10 shares $1,895.00"), [10, 2]);
-  assert.deepEqual(sharesIn("Qty: 7"), [7, 2]);
-  assert.deepEqual(sharesIn("100  189.50  18,950.00"), [100, 1]);
-  assert.deepEqual(sharesIn("+2.35% $1,203.11"), [null, 0]);
-  const rows = [
-    "Portfolio ALL TOTAL $25,310.12",
-    "AAPL Apple Inc. 10 shares $1,895.00",
-    "NVIDIA",
-    "3.5 shares · $701.23 +2.1%",
-    "Microsoft Corporation 15 db 1 234 567 Ft",
-    "KO  100  62.10  6,210.00",
-    "VOO Vanguard S&P 500 ETF Qty 4",
-    "BRK B  2  478.90",
-  ];
-  const got = parseHoldings(rows, lookup);
-  assert.deepEqual(got.map((h) => [h.t, h.shares]), [["AAPL", 10], ["NVDA", 3.5], ["MSFT", 15], ["KO", 100], ["VOO", 4], ["BRK.B", 2]]);
-  assert.ok(!got.some((h) => h.t === "ALL" || h.t === "T"), "labels such as ALL and single letters are not taken for tickers");
-  const w = (text, x, y) => ({ text, confidence: 90, bbox: { x0: x, y0: y, x1: x + 40, y1: y + 20 } });
-  assert.deepEqual(groupRows([w("10", 300, 102), w("AAPL", 10, 100), w("MSFT", 10, 160), w("shares", 345, 99)]), ["AAPL  10 shares", "MSFT"]);
+// A screenshot as recognised words: cards of lines, each line a list of cells (cells are columns, far apart).
+// cols: the left edge of each column of a table (cells start there), else cells follow each other.
+function screen(cards, { lineH = 24, gapIn = 6, gapOut = 44, x0 = 20, cols = null } = {}) {
+  const words = [];
+  let y = 0;
+  for (const card of cards) {
+    for (const line of card) {
+      let x = x0;
+      for (const [ci, cell] of line.split(/\s{2,}/).entries()) {
+        if (cols) x = cols[ci] ?? x;
+        if (cell === "_") continue; // an empty cell (what the recognition did not read)
+        for (const w of cell.split(" ")) { words.push({ text: w, confidence: 92, bbox: { x0: x, x1: x + 11 * w.length, y0: y, y1: y + lineH } }); x += 11 * w.length + 7; }
+        x += 70;
+      }
+      y += lineH + gapIn;
+    }
+    y += gapOut - gapIn;
+  }
+  return words;
+}
+function ocrLookup(m) {
+  return m.buildLookup([
+    { t: "AAPL", n: "Apple Inc.", mc: 3e12, px: 200 }, { t: "APLE", n: "Apple Hospitality REIT, Inc.", mc: 3e9, px: 13 },
+    { t: "COIN", n: "Coinbase Global, Inc.", mc: 8e10, px: 100 }, { t: "UBER", n: "Uber Technologies, Inc", mc: 1.4e11, px: 66 },
+    { t: "DIS", n: "Walt Disney Co", mc: 2e11, px: 125 }, { t: "BRK.A", n: "BERKSHIRE HATHAWAY INC", mc: 1e12, px: 700000, cl: "A" },
+    { t: "BRK.B", n: "BERKSHIRE HATHAWAY INC", mc: 1e12, px: 480, cl: "B" }, { t: "GOOGL", n: "Alphabet Inc.", mc: 2e12, px: 270, cl: "A" },
+    { t: "GOOG", n: "Alphabet Inc.", mc: 2e12, px: 268, cl: "C" }, { t: "T", n: "AT&T INC.", mc: 1.6e11, px: 23 },
+    { t: "KO", n: "COCA COLA CO", mc: 3e11, px: 62 }, { t: "NFLX", n: "NETFLIX INC", mc: 3e11, px: 59 },
+    { t: "TLT", n: "iShares 20+ Year Treasury Bond ETF", mc: 5e10, px: 81 }, { t: "SHY", n: "iShares 1-3 Year Treasury Bond ETF", mc: 2e10, px: 83 },
+    { t: "VZ", n: "VERIZON COMMUNICATIONS INC", mc: 2e11, px: 47 }, { t: "BAC", n: "BANK OF AMERICA CORP /DE/", mc: 3e11, px: 48.5 },
+    { t: "V", n: "VISA INC.", mc: 7e11, px: 424 }, { t: "VOO", n: "Vanguard S&P 500 ETF", mc: 6e11, px: 670 },
+    { t: "STT", n: "State Street Corp", mc: 3e10, px: 120 }, { t: "SPY", n: "State Street SPDR S&P 500 ETF Trust", mc: 6e11, px: 728 },
+  ], { HUF: 0.003, EUR: 1.1 });
+}
+
+test("Screenshot import: numbers as apps write them, and as the recognition reads them", async () => {
+  const m = await import("../assets/js/ocr-import.js");
+  assert.equal(m.parseNumber("1,234.5"), 1234.5);
+  assert.equal(m.parseNumber("1 234,5"), 1234.5);
+  assert.equal(m.parseNumber("12,5"), 12.5);
+  assert.equal(m.parseNumber("1.234.567"), 1234567);
+  assert.equal(m.parseNumber("22.334.49"), 22334.49, "a comma read as a point");
+  const line = (text) => m.groupRows(screen([[text]]), { detailed: true })[0];
+  const nums = (text) => m.numbersIn(line(text)).map((n) => [n.v, n.cur, n.unit, n.signed, n.pct]);
+  assert.deepEqual(nums("374  23,63 USD  4 400 151 Ft"), [[374, null, null, false, false], [23.63, "USD", null, false, false], [4400151, "HUF", null, false, false]]);
+  assert.deepEqual(nums("NVDA - 18 SHARES  +€604.71 (33.40%)"), [[18, null, "word", false, false], [604.71, "EUR", null, true, false], [33.4, null, null, false, true]]);
+  assert.deepEqual(nums("Units 190"), [[190, null, "label", false, false]]);
+  assert.deepEqual(nums("Netflix  S71  653:37"), [[571, null, null, false, false], [653.37, null, null, false, false]], "an S read for a 5, a colon for a point");
+  assert.deepEqual(nums("58,45 USD  11262 590"), [[58.45, "USD", null, false, false], [11262590, null, null, false, false]], "USD belongs to the price before it");
 });
 
-test("Screenshot import: forints, Hungarian units, quantity columns, value ÷ price, several screenshots", async () => {
-  const { buildLookup, parseHoldings, mergeHoldings, moneyIn, sharesFromValue, groupRows } = await import("../assets/js/ocr-import.js");
-  const lookup = buildLookup([
-    { t: "AAPL", n: "Apple Inc.", mc: 3e12, px: 200 }, { t: "NVDA", n: "NVIDIA CORP", mc: 4e12, px: 150 },
-    { t: "MSFT", n: "Microsoft Corporation", mc: 3e12, px: 400 }, { t: "FT", n: "Franklin Universal Trust", mc: 2e8, px: 7 },
-    { t: "DB", n: "Deutsche Bank AG", mc: 6e10, px: 30 }, { t: "KO", n: "Coca-Cola Co", mc: 3e11, px: 70 },
-  ], { HUF: 0.0028, EUR: 1.1 });
-  // A Hungarian app: amounts in forints ("Ft", sometimes read as "FT"), counts in "db" or "részvény".
-  const hu = parseHoldings([
-    "Összesen  5 432 100 FT",
-    "Apple Inc.  714 286 Ft",
-    "10 részvény  +2,1%",
-    "NVIDIA  12 db  535 714 FT",
-    "Microsoft  1 428 571 Ft",
-  ], lookup);
-  assert.deepEqual(hu.map((h) => [h.t, h.shares, h.src]), [["AAPL", 10, "count"], ["NVDA", 12, "count"], ["MSFT", 10, "value"]]);
-  assert.ok(hu[2].sure, "1 428 571 Ft × 0.0028 / $400 = 10.0 shares: a whole number, ticked");
-  assert.ok(!hu.some((h) => h.t === "FT" || h.t === "DB"), "the forint sign and 'db' are not companies");
-  assert.deepEqual(moneyIn("+$412.20 (+0.86%)  $2,465.40  52 345 Ft"), [{ v: 2465.4, cur: "USD" }, { v: 52345, cur: "HUF" }]);
-  assert.equal(sharesFromValue(["$2,465.40  +$12.10"], 205.45).shares, 12);
-  assert.deepEqual(sharesFromValue(["$701.23"], 199.5), { shares: 3.5149, whole: false }, "fractional: kept with 4 decimals, not ticked");
-  assert.equal(sharesFromValue(["$205.45"], 205.45), null, "an amount equal to the price is the price");
-  // A table with a quantity column: the count is the number under the "Darab" header.
-  const w = (text, x, y) => ({ text, confidence: 90, bbox: { x0: x, y0: y, x1: x + 12 * text.length, y1: y + 20 } });
-  const table = groupRows([
-    w("Szimbólum", 10, 10), w("Darab", 200, 10), w("Árfolyam", 320, 10), w("Érték", 460, 10),
-    w("AAPL", 10, 50), w("12", 205, 50), w("205", 320, 50), w("2465", 460, 50),
-    w("KO", 10, 90), w("30", 205, 90), w("70", 320, 90), w("2100", 460, 90),
-  ], { detailed: true });
-  assert.deepEqual(parseHoldings(table, lookup).map((h) => [h.t, h.shares]), [["AAPL", 12], ["KO", 30]]);
-  // Two overlapping screenshots: one entry per company, the counted one wins over an estimate.
-  const merged = mergeHoldings([
-    [{ t: "AAPL", shares: 10, src: "count", sure: true }, { t: "MSFT", shares: 9.98, src: "value", sure: false }],
-    [{ t: "MSFT", shares: 10, src: "count", sure: true }, { t: "KO", shares: null, src: null, sure: false }],
+test("Screenshot import: the names apps show, share counts checked against values", async () => {
+  const m = await import("../assets/js/ocr-import.js");
+  const lookup = ocrLookup(m);
+  // A card layout (name, value; count, gain), dark mode, short names.
+  const { holdings, unknown } = m.readHoldings(m.groupRows(screen([
+    ["9:41  5G"],
+    ["Stocks", "Invest", "$12,345.67"],
+    ["Coinbase  $1,522.73", "15.2273 shares  +$220.43"],
+    ["Uber  $19,338.34", "293 shares  -$2,264.94"],
+    ["Disney  $1,000.00", "8 shares  -$22.39"],
+    ["Berkshire Hathaway B  $4,800.00", "10 shares  +$612.00"],
+    ["Alphabet Class C  $2,680.00", "10 shares  +$81.00"],
+    ["Apple  $4,000.00", "20 shares  +$300.00"],
+    ["AT&T  $460.00", "20 shares  +$10.00"],
+    ["Home  Invest  Payments  Crypto"],
+  ]), { detailed: true }), lookup);
+  assert.deepEqual(holdings.map((h) => [h.t, h.shares, h.sure]), [["COIN", 15.2273, true], ["UBER", 293, true], ["DIS", 8, true], ["BRK.B", 10, true], ["GOOG", 10, true], ["AAPL", 20, true], ["T", 20, true]]);
+  assert.equal(unknown.length, 0, "the title, the total and the menu are no holdings");
+  // A count the recognition misread: it disagrees with the value, so it is not ticked.
+  const [h] = m.readHoldings(m.groupRows(screen([["Coca-Cola  $6,200.00", "3 shares  +$10.00"]]), { detailed: true }), lookup).holdings;
+  assert.deepEqual([h.t, h.sure, h.note], ["KO", false, "conflict"]);
+  // Only the value: an estimate, never ticked.
+  const [e] = m.readHoldings(m.groupRows(screen([["KO  615 000 Ft", "Coca-Cola  +0,20%"]]), { detailed: true }), lookup).holdings;
+  assert.deepEqual([e.t, e.shares, e.sure, e.note], ["KO", 29.7581, false, "estimated"]);
+});
+
+test("Screenshot import: tables with a header, wrapped names, counts the recognition missed, unknown rows", async () => {
+  const m = await import("../assets/js/ocr-import.js");
+  const lookup = ocrLookup(m);
+  // A Hungarian bank: names wrap onto two lines; a lone "2" in the count column is not read; values in forints.
+  const words = screen([
+    ["Megnevezés  Darab  Árfolyam  Érték"],
+    ["Netflix Inc  571  59,50 USD  11 323 833 Ft"],
+    ["State Street Spdr  730,00 USD  486 667 Ft", "S&P 500 Etf Trust"],
+    ["Ishares 20+ Year  408  80,50 USD  10 948 000", "Treasury Bond Etf  Ft"],
+    ["Alphabet Inc. Class  14  268,32 USD  1 252 160 Ft"],
   ]);
-  assert.deepEqual(merged.map((h) => [h.t, h.shares]), [["AAPL", 10], ["MSFT", 10], ["KO", null]]);
+  const res = m.readHoldings(m.groupRows(words, { detailed: true }), lookup);
+  assert.deepEqual(res.holdings.map((h) => [h.t, h.shares, h.sure]), [["NFLX", 571, true], ["SPY", 2, true], ["TLT", 408, true], ["GOOGL", 14, false]]);
+  assert.equal(res.holdings[1].src, "derived", "value ÷ the app's price: 2 shares");
+  assert.deepEqual(res.holdings[3].alts, ["GOOG"], "Class A or C: the person chooses");
+  // A broker's table: a row whose ticker and count were not read is kept, with suggestions by its price.
+  const ib = m.readHoldings(m.groupRows(screen([
+    ["Instrument  Position  Last  Mkt Value  Unrlzd P&L"],
+    ["BRK B  2  478.90  957.80  -12.40"],
+    ["_  _  427.90  855.80  271.86"],
+    ["T  100  23.10  2,310.00  85.00"],
+  ], { cols: [20, 200, 330, 460, 640] }), { detailed: true }), lookup);
+  assert.deepEqual(ib.holdings.map((h) => [h.t, h.shares, h.sure]), [["BRK.B", 2, true], ["T", 100, true]]);
+  assert.deepEqual([ib.unknown.length, ib.unknown[0].shares, ib.unknown[0].hints[0]], [1, 2, "V"]);
+});
+
+test("Screenshot import: several screenshots, overlaps and conflicts", async () => {
+  const m = await import("../assets/js/ocr-import.js");
+  const merged = m.mergeHoldings([
+    { holdings: [{ t: "AAPL", shares: 10, sure: true, fit: 2, px: 200 }, { t: "UBER", shares: 9.98, sure: false, fit: 0.6, px: 66 }], unknown: [] },
+    { holdings: [{ t: "UBER", shares: 10, sure: true, fit: 2.1, px: 66 }, { t: "AAPL", shares: 12, sure: true, fit: 2, px: 200 }], unknown: [{ name: "", shares: 10, valueUsd: 660, hints: [] }, { name: "OTP Bank", shares: 50, valueUsd: 3000, hints: [] }] },
+  ]);
+  assert.deepEqual([...merged].map((h) => [h.t, h.shares, h.sure, h.note ?? null]), [["AAPL", 10, false, "conflict"], ["UBER", 10, true, null]]);
+  assert.deepEqual(merged.unknown.map((u) => u.name), ["OTP Bank"], "a card cut at the edge of a screenshot is not repeated as unknown");
 });
 
 test("Search: tickers and names, typos ('trsla' → Tesla), size breaks ties", async () => {

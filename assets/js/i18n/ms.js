@@ -521,7 +521,7 @@ export default {
   "readingN": "Membaca imej {i} daripada {n}… {p}%",
   "foundImages": "Pegangan dikenal pasti: {n} (daripada {k} imej)",
   "estimated": "≈ nilai ÷ harga, sila semak"
- },
+ , "summary": "{ok} sedia, {c} perlu disemak", "checkIt": "Semak bilangan saham", "conflict": "Nombor yang dibaca tidak sepadan, semak bilangan saham", "noShares": "Bilangan saham tidak kelihatan dalam imej, masukkannya", "classPick": "Kelas saham yang mana?", "unknown": "Syarikat tidak dikenali", "pick": "Ticker atau nama syarikat", "maybe": "Mungkin:", "needCompany": "Pilih syarikat bagi setiap baris yang ditanda.", "valueOnly": "Jika imej hanya menunjukkan nilai, bilangan saham dianggarkan daripadanya (harga dalam aplikasi mungkin berbeza sedikit daripada harga kami): semak baris ini atau tambah imej yang menunjukkan bilangan saham."},
  "dq": {
   "partial": "Separa",
   "partialTitle": "Analisis separa: {p}% daripada TeraScore disokong oleh data. Tidak diberi skor kerana kekurangan data (dikira paling tinggi sebagai 50): {d}.",

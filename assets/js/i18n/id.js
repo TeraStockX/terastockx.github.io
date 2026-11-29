@@ -521,7 +521,7 @@ export default {
   "readingN": "Membaca gambar {i} dari {n}… {p}%",
   "foundImages": "Kepemilikan yang dikenali: {n} (dari {k} gambar)",
   "estimated": "≈ nilai ÷ harga, harap periksa"
- },
+ , "summary": "{ok} siap, {c} perlu dicek", "checkIt": "Periksa jumlah saham", "conflict": "Angka yang terbaca tidak cocok, periksa jumlah saham", "noShares": "Jumlah saham tidak terlihat di gambar, isi sendiri", "classPick": "Kelas saham yang mana?", "unknown": "Perusahaan tidak dikenali", "pick": "Ticker atau nama perusahaan", "maybe": "Mungkin:", "needCompany": "Pilih perusahaan untuk setiap baris yang dicentang.", "valueOnly": "Jika gambar hanya menunjukkan nilai, jumlah saham diperkirakan dari nilai itu (harga di aplikasi bisa sedikit berbeda dari harga kami): periksa baris ini atau tambahkan gambar yang menunjukkan jumlah saham."},
  "dq": {
   "partial": "Parsial",
   "partialTitle": "Analisis parsial: {p}% TeraScore didukung data. Tidak dinilai karena kurang data (dihitung paling tinggi 50): {d}.",
