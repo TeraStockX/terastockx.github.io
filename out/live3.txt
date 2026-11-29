@@ -1,4 +1,6 @@
-first visit: first company row 1937 ms, 535 KB in all, data: quotes.json 76 KB, list.json 220 KB; kept list 669088faa8be1036
-returning visit: first company row 433 ms, 0 KB in all, data: quotes.json 0 KB; kept list 669088faa8be1036
-returning visit 2: first company row 404 ms, 0 KB in all, data: quotes.json 0 KB; kept list 669088faa8be1036
+first visit: first company row 1944 ms, 535 KB in all, data: quotes.json 76 KB, list.json 221 KB; kept list 669088faa8be1036
+returning visit: first company row 397 ms, 0 KB in all, data: quotes.json 0 KB; kept list 669088faa8be1036
+returning visit 2: first company row 390 ms, 0 KB in all, data: quotes.json 0 KB; kept list 669088faa8be1036
+returning visit after a new deploy: first company row 983 ms, 314 KB in all, data: quotes.json 76 KB; kept list 669088faa8be1036
+same, without the kept list: first company row 1749 ms, 535 KB in all, data: quotes.json 76 KB, list.json 221 KB; kept list 669088faa8be1036
 quotes listHash 669088faa8be1036 generated 2026-11-29T19:25:20.169Z errors []
