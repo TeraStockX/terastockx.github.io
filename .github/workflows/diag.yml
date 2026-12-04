@@ -8,21 +8,31 @@ permissions:
 jobs:
   d:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with: { ref: diag }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - name: Live speed, returning visit
+      - name: Download sizes of the text recognition files
         run: |
           mkdir -p out
-          npm install --no-save --no-audit --no-fund playwright@1.49.1 >/dev/null 2>&1
-          npx playwright install --with-deps chromium >/dev/null 2>&1
-          node live3.cjs > out/live3.txt 2>&1 || echo "failed" >> out/live3.txt
-          cat out/live3.txt
+          {
+          for u in \
+            https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm \
+            https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs \
+            https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs \
+            https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js \
+            https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/tesseract-core-simd-lstm.wasm.js \
+            https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz \
+            https://terastockx.com/assets/js/app.js \
+            https://terastockx.com/assets/icon-512.png ; do
+            echo "== $u"
+            curl -s -o /dev/null -D - -H 'Accept-Encoding: br, gzip' "$u" | grep -iE '^(HTTP|content-type|content-encoding|content-length|cache-control|access-control-allow-origin|cross-origin)' || true
+            echo "downloaded (br/gzip): $(curl -s --compressed -o /dev/null -w '%{size_download}' "$u")  raw: $(curl -s -o /dev/null -w '%{size_download}' "$u")"
+          done
+          } > out/sizes.txt 2>&1
+          cat out/sizes.txt
       - name: Save results to the diag branch
         if: always()
         run: |
           git config user.name diag; git config user.email diag@users.noreply.github.com
-          git add out && git commit -qm "diag: live speed and features" && git push -q origin HEAD:diag
+          git add out && git commit -qm "diag: download sizes" && git push -q origin HEAD:diag
