@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Dari tangkapan layar",
-  "loading": "Memuat pengenalan teks (sekali saja, sekitar 7 MB)…",
+  "loading": "Memuat pengenalan teks (sekali saja, sekitar 9 MB)…",
   "reading": "Membaca gambar… {p}%",
   "privacy": "Gambar tidak meninggalkan perangkat Anda: gambar dibaca di browser Anda.",
   "found": "Kepemilikan yang dikenali: {n}",

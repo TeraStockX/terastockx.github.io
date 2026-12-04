@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Từ ảnh chụp màn hình",
-  "loading": "Đang tải bộ nhận dạng chữ (chỉ một lần, khoảng 7 MB)…",
+  "loading": "Đang tải bộ nhận dạng chữ (chỉ một lần, khoảng 9 MB)…",
   "reading": "Đang đọc ảnh… {p}%",
   "privacy": "Ảnh không rời khỏi thiết bị của bạn: ảnh được đọc ngay trong trình duyệt.",
   "found": "Khoản nắm giữ nhận dạng được: {n}",

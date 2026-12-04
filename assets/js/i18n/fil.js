@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Mula sa screenshot",
-  "loading": "Nilo-load ang pagkilala ng teksto (isang beses lang, mga 7 MB)…",
+  "loading": "Nilo-load ang pagkilala ng teksto (isang beses lang, mga 9 MB)…",
   "reading": "Binabasa ang larawan… {p}%",
   "privacy": "Hindi umaalis sa iyong device ang larawan: binabasa ito sa iyong browser.",
   "found": "Mga nakilalang hawak: {n}",

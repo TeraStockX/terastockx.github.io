@@ -1,0 +1,12 @@
+Text recognition models of the TeraStockX screenshot import.
+
+ppocr-det.onnx: PP-OCRv4 text detection of PaddleOCR (https://github.com/PaddlePaddle/PaddleOCR),
+Copyright PaddlePaddle Authors, Apache License 2.0, as converted to ONNX in the npm package
+paddle-ocr-onnx-models 0.2.0.
+
+ppocr-rec.onnx, ppocr-rec.txt: PP-OCRv5 mobile text recognition of PaddleOCR, Copyright PaddlePaddle Authors,
+Apache License 2.0, as converted to ONNX in the npm package pdfmarkdown-ppocrv5-models 1.0.0.
+
+Modified by TeraStockX: the recognizer's classifier is cut to 174 characters (and the blank), its dictionary
+to the same characters; the weights of both models are stored as float16. See scripts/ocr-models.md and
+scripts/ocr-models.py. The licence is in LICENSE in this directory.

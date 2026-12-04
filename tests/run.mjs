@@ -991,6 +991,63 @@ test("Screenshot import: several screenshots, overlaps and conflicts", async () 
   assert.deepEqual(merged.unknown.map((u) => u.name), ["OTP Bank"], "a card cut at the edge of a screenshot is not repeated as unknown");
 });
 
+test("Screenshot import: words the recognition glues or splits, labels of the apps, headers in two lines", async () => {
+  const m = await import("../assets/js/ocr-import.js");
+  const lookup = m.buildLookup([
+    { t: "IWM", n: "iShares Russell 2000 ETF", mc: 7e10, px: 220 }, { t: "XOM", n: "ExxonMobil Corp", mc: 5e11, px: 110 },
+    { t: "O", n: "Realty Income Corp", mc: 5e10, px: 57 }, { t: "C", n: "Citigroup Inc", mc: 1.5e11, px: 100 },
+    { t: "KO", n: "COCA COLA CO", mc: 3e11, px: 62 }, { t: "BRK.B", n: "BERKSHIRE HATHAWAY INC", mc: 1e12, px: 480, cl: "B" },
+    { t: "BRK.A", n: "BERKSHIRE HATHAWAY INC", mc: 1e12, px: 700000, cl: "A" }, { t: "HD", n: "Home Depot, Inc.", mc: 4e11, px: 400 },
+    { t: "TSLA", n: "Tesla, Inc.", mc: 1.4e12, px: 430 }, { t: "TSLL", n: "Direxion Daily TSLA Bull 2X Shares", mc: 5e9, px: 15 },
+    { t: "4GLD", n: "Xetra-Gold", mc: 1.5e10, px: 115, cur: "EUR" }, { t: "MSFT", n: "Microsoft Corp", mc: 3.5e12, px: 480 },
+    { t: "NVDA", n: "NVIDIA CORP", mc: 4e12, px: 180 }, { t: "PBEU", n: "Invesco PureBeta FTSE Europe Portfolio", mc: 1e8, px: 30 },
+  ], { HUF: 0.003, EUR: 1.1 });
+  const read = (cards, opts) => m.readHoldings(m.groupRows(screen(cards, opts), { detailed: true }), lookup);
+  const got = (r) => r.holdings.map((h) => [h.t, h.shares, h.sure]);
+  // A ticker glued to its count; a count with its unit next to the price (no value): trusted.
+  assert.deepEqual(got(read([["IWM42SHARES  $9,240.00"], ["Tesla  18 Shares  $430.00"]])), [["IWM", 42, true], ["TSLA", 18, true]]);
+  // A lone "0" is the ticker O; the letter of a logo ("C" of Coca-Cola) is no ticker.
+  assert.deepEqual(got(read([["0", "Realty Income  10 shares  $570.00"]])), [["O", 10, true]]);
+  assert.deepEqual(got(read([["C  Coca-Cola  $620.00", "10 shares"]])), [["KO", 10, true]]);
+  // A name written apart that the data writes together; "részvény" after the count is no part of the name.
+  assert.deepEqual(got(read([["Exxon Mobil  $1,100.00", "10 részvény"]])), [["XOM", 10, true]]);
+  // Labels of the apps are no companies ("Depot" is not Home Depot, "Portfólió értéke" no fund).
+  assert.deepEqual(got(read([["Depot  €12.345,67"], ["Microsoft  10 Stück  €4.363,64"]])), [["MSFT", 10, true]]);
+  assert.deepEqual(got(read([["Portfólió értéke  1 234 567 Ft"], ["Microsoft  10 db  1 600 000 Ft"]])), [["MSFT", 10, true]]);
+  // A count after a mark ("BRK.B·36,586"), a ticker that starts with a digit ("4GLD.5"), "0,712" is 0.712.
+  assert.deepEqual(read([["BRK.B·36,586  $17,561.28"]]).holdings.map((h) => [h.t, h.shares]), [["BRK.B", 36.586]]);
+  assert.deepEqual(read([["4GLD.5  €575,00"]]).holdings.map((h) => [h.t, h.shares]), [["4GLD", 5]]);
+  assert.deepEqual(got(read([["NVIDIA  0,712 db  $128.16"]])), [["NVDA", 0.712, true]]);
+  // A header in two lines: the currency under "Érték" is the currency of the values.
+  const huf = (head) => read([head, ["Microsoft  10  1 600 000"], ["Tesla  5  716 667"]], { cols: [20, 300, 520] });
+  assert.deepEqual(got(huf(["Termék  Mennyiség  Érték", "_  _  HUF"])), [["MSFT", 10, true], ["TSLA", 5, true]]);
+  assert.deepEqual(got(huf(["Termék  Mennyiség  Érték"])), [["MSFT", 10, false], ["TSLA", 5, false]], "forints taken for dollars: no match");
+  // A value wrapped in a narrow column: "16" over "031,52" is 16 031,52.
+  const words = screen([["Termék  Mennyiség  Érték", "_  _  EUR"], ["Microsoft  33  16", "_  _  031,52"]], { cols: [20, 300, 520] });
+  const up = words.find((w) => w.text === "16"), low = words.find((w) => w.text === "031,52");
+  up.bbox.x0 += low.bbox.x1 - up.bbox.x1; up.bbox.x1 = low.bbox.x1; // right-aligned
+  const [w] = m.readHoldings(m.groupRows(words, { detailed: true }), lookup).holdings;
+  assert.deepEqual([w.t, w.shares, w.sure, Math.round(w.valueUsd)], ["MSFT", 33, true, 17635]);
+});
+
+test("Text recognition: tiles of a tall screenshot, groups of boxes, words with their own extent", async () => {
+  const p = await import("../assets/js/ppocr.js");
+  const tiles = p.tilesOf(2532, 960 / 1170);
+  assert.ok(tiles.length > 1);
+  assert.deepEqual([tiles[0].top, tiles[0].lo, tiles.at(-1).bottom, tiles.at(-1).hi], [0, -Infinity, 2532, Infinity]);
+  for (let i = 1; i < tiles.length; i++) {
+    assert.equal(tiles[i].lo, tiles[i - 1].hi, "every box belongs to one tile (by its middle)");
+    assert.ok(tiles[i].lo - tiles[i].top >= 70 && tiles[i - 1].bottom - tiles[i - 1].hi >= 70, "and is whole there");
+  }
+  assert.equal(p.tilesOf(126, 2).length, 1, "a strip is searched whole");
+  const boxes = [{ x0: 0, x1: 400, y0: 0, y1: 40 }, { x0: 0, x1: 40, y0: 50, y1: 90 }, { x0: 0, x1: 100, y0: 100, y1: 140 }];
+  assert.deepEqual(p.batchesOf({ w: 1000, h: 1000 }, boxes, 2).map((b) => b.map((x) => x.x1)), [[40, 100], [400]], "similar shapes together");
+  // A read box -> words, split at spaces, each with its own extent (not past half way to the next word).
+  const chars = [..."AB 12"].map((c, i) => ({ c, x: 10 + i * 10, p: 0.9 }));
+  const ws = p.boxWords({ x0: 0, x1: 70, y0: 0, y1: 20 }, { chars });
+  assert.deepEqual(ws.map((x) => [x.text, x.confidence, Math.round(x.bbox.x0), Math.round(x.bbox.x1)]), [["AB", 90, 4, 26], ["12", 90, 34, 56]]);
+});
+
 test("Search: tickers and names, typos ('trsla' → Tesla), size breaks ties", async () => {
   const { typoDistance, prepareSearch, searchCompanies, scoreAll, STRONG } = await import("../assets/js/search.js");
   assert.equal(typoDistance("trsla", "tesla"), 0.5, "neighbouring key");

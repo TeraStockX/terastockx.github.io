@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Kuvakaappauksesta",
-  "loading": "Ladataan tekstintunnistusta (kerran, noin 7 Mt)…",
+  "loading": "Ladataan tekstintunnistusta (kerran, noin 9 Mt)…",
   "reading": "Luetaan kuvaa… {p} %",
   "privacy": "Kuva ei poistu laitteeltasi: se luetaan selaimessasi.",
   "found": "Tunnistetut omistukset: {n}",

@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Sa snimke zaslona",
-  "loading": "Učitavanje prepoznavanja teksta (jednokratno, oko 7 MB)…",
+  "loading": "Učitavanje prepoznavanja teksta (jednokratno, oko 9 MB)…",
   "reading": "Čitanje slike… {p}%",
   "privacy": "Slika ne napušta vaš uređaj: čita se u vašem pregledniku.",
   "found": "Prepoznate pozicije: {n}",

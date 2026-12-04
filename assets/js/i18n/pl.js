@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Ze zrzutu ekranu",
-  "loading": "Wczytywanie rozpoznawania tekstu (jednorazowo, ok. 7 MB)…",
+  "loading": "Wczytywanie rozpoznawania tekstu (jednorazowo, ok. 9 MB)…",
   "reading": "Odczytywanie obrazu… {p}%",
   "privacy": "Obraz nie opuszcza urządzenia: jest odczytywany w przeglądarce.",
   "found": "Rozpoznane pozycje: {n}",

@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Vanaf een schermafbeelding",
-  "loading": "Tekstherkenning laden (eenmalig, ca. 7 MB)…",
+  "loading": "Tekstherkenning laden (eenmalig, ca. 9 MB)…",
   "reading": "Afbeelding lezen… {p}%",
   "privacy": "De afbeelding verlaat je apparaat niet: ze wordt in je browser gelezen.",
   "found": "Herkende posities: {n}",

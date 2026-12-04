@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Fra et skærmbillede",
-  "loading": "Indlæser tekstgenkendelse (én gang, ca. 7 MB)…",
+  "loading": "Indlæser tekstgenkendelse (én gang, ca. 9 MB)…",
   "reading": "Læser billedet… {p} %",
   "privacy": "Billedet forlader ikke din enhed: det læses i din browser.",
   "found": "Genkendte beholdninger: {n}",

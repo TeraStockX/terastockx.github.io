@@ -2412,8 +2412,8 @@ function wireScreenshotImport(rows, save) {
       const lists = [], ctx = {};
       try {
         for (current = 0; current < images.length; current++) {
-          const canvas = await ocr.prepareImage(images[current]);
-          lists.push(await ocr.readScreenshot(reader, canvas, lookup, ctx, images[current]));
+          const img = await ocr.prepareImage(images[current]);
+          lists.push(await ocr.readScreenshot(reader, img, lookup, ctx));
         }
       } finally {
         await reader.close();

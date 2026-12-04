@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Daripada tangkapan skrin",
-  "loading": "Memuatkan pengecaman teks (sekali sahaja, kira-kira 7 MB)…",
+  "loading": "Memuatkan pengecaman teks (sekali sahaja, kira-kira 9 MB)…",
   "reading": "Membaca imej… {p}%",
   "privacy": "Imej tidak meninggalkan peranti anda: ia dibaca dalam pelayar anda.",
   "found": "Pegangan dikenal pasti: {n}",

@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Dintr-o captură de ecran",
-  "loading": "Se încarcă recunoașterea textului (o singură dată, aproximativ 7 MB)…",
+  "loading": "Se încarcă recunoașterea textului (o singură dată, aproximativ 9 MB)…",
   "reading": "Se citește imaginea… {p}%",
   "privacy": "Imaginea nu părăsește dispozitivul: este citită în browser.",
   "found": "Poziții recunoscute: {n}",

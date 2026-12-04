@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "A partir de uma captura de tela",
-  "loading": "Carregando o reconhecimento de texto (uma única vez, cerca de 7 MB)…",
+  "loading": "Carregando o reconhecimento de texto (uma única vez, cerca de 9 MB)…",
   "reading": "Lendo a imagem… {p}%",
   "privacy": "A imagem não sai do seu dispositivo: ela é lida no seu navegador.",
   "found": "Posições reconhecidas: {n}",

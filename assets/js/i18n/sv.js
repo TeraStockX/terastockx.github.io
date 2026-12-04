@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Från en skärmbild",
-  "loading": "Läser in textigenkänning (en gång, cirka 7 MB)…",
+  "loading": "Läser in textigenkänning (en gång, cirka 9 MB)…",
   "reading": "Läser bilden… {p} %",
   "privacy": "Bilden lämnar inte din enhet: den läses i webbläsaren.",
   "found": "Igenkända innehav: {n}",

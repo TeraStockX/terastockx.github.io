@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Da uno screenshot",
-  "loading": "Caricamento del riconoscimento del testo (una sola volta, circa 7 MB)…",
+  "loading": "Caricamento del riconoscimento del testo (una sola volta, circa 9 MB)…",
   "reading": "Lettura dell'immagine… {p}%",
   "privacy": "L'immagine non lascia il tuo dispositivo: viene letta nel browser.",
   "found": "Posizioni riconosciute: {n}",

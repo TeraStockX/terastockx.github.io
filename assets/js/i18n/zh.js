@@ -492,7 +492,7 @@ export default {
  },
  "ocr": {
   "button": "从截图导入",
-  "loading": "正在加载文字识别（一次性，约 7 MB）…",
+  "loading": "正在加载文字识别（一次性，约 9 MB）…",
   "reading": "正在读取图片… {p}%",
   "privacy": "图片不会离开您的设备：在您的浏览器中读取。",
   "found": "识别出的持仓：{n}",

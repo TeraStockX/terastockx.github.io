@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Ze snímku obrazovky",
-  "loading": "Načítání rozpoznávání textu (jednorázově, asi 7 MB)…",
+  "loading": "Načítání rozpoznávání textu (jednorázově, asi 9 MB)…",
   "reading": "Čtení obrázku… {p} %",
   "privacy": "Obrázek neopouští vaše zařízení: čte se v prohlížeči.",
   "found": "Rozpoznané pozice: {n}",

@@ -505,7 +505,7 @@ export default {
  },
  "ocr": {
   "button": "Ekran görüntüsünden",
-  "loading": "Metin tanıma yükleniyor (bir kez, yaklaşık 7 MB)…",
+  "loading": "Metin tanıma yükleniyor (bir kez, yaklaşık 9 MB)…",
   "reading": "Görüntü okunuyor… %{p}",
   "privacy": "Görüntü cihazınızdan çıkmaz: tarayıcınızda okunur.",
   "found": "Tanınan varlıklar: {n}",
