@@ -1,0 +1,68 @@
+== https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.wasm
+HTTP/2 200 
+content-type: application/wasm
+content-length: 2798035
+access-control-allow-origin: *
+cache-control: public, max-age=31536000, s-maxage=31536000, immutable
+cross-origin-resource-policy: cross-origin
+content-encoding: br
+downloaded (br/gzip): 2798035  raw: 14848852
+== https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort-wasm-simd-threaded.mjs
+HTTP/2 200 
+content-type: application/javascript; charset=utf-8
+content-length: 8138
+access-control-allow-origin: *
+cache-control: public, max-age=31536000, s-maxage=31536000, immutable
+cross-origin-resource-policy: cross-origin
+content-encoding: br
+downloaded (br/gzip): 8138  raw: 24738
+== https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs
+HTTP/2 200 
+content-type: application/javascript; charset=utf-8
+content-length: 15409
+access-control-allow-origin: *
+cache-control: public, max-age=31536000, s-maxage=31536000, immutable
+cross-origin-resource-policy: cross-origin
+content-encoding: br
+downloaded (br/gzip): 15409  raw: 53725
+== https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js
+HTTP/2 200 
+content-type: application/javascript; charset=utf-8
+content-length: 15371
+access-control-allow-origin: *
+cache-control: public, max-age=31536000, s-maxage=31536000, immutable
+cross-origin-resource-policy: cross-origin
+content-encoding: br
+downloaded (br/gzip): 15371  raw: 53796
+== https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0/tesseract-core-simd-lstm.wasm.js
+HTTP/2 200 
+content-type: application/javascript; charset=utf-8
+content-length: 1375982
+access-control-allow-origin: *
+cache-control: public, max-age=31536000, s-maxage=31536000, immutable
+cross-origin-resource-policy: cross-origin
+content-encoding: br
+downloaded (br/gzip): 1375982  raw: 3954569
+== https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int/eng.traineddata.gz
+HTTP/2 200 
+content-type: application/gzip
+content-length: 2952873
+access-control-allow-origin: *
+cache-control: public, max-age=31536000, s-maxage=31536000, immutable
+cross-origin-resource-policy: cross-origin
+downloaded (br/gzip): 2952873  raw: 2952873
+== https://terastockx.com/assets/js/app.js
+HTTP/2 200 
+content-type: application/javascript; charset=utf-8
+access-control-allow-origin: *
+cache-control: max-age=600
+content-encoding: gzip
+content-length: 58325
+downloaded (br/gzip): 58325  raw: 202553
+== https://terastockx.com/assets/icon-512.png
+HTTP/2 404 
+content-type: text/html; charset=utf-8
+access-control-allow-origin: *
+content-encoding: gzip
+content-length: 5254
+downloaded (br/gzip): 5254  raw: 9379
