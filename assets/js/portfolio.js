@@ -327,7 +327,7 @@ export function riskBreakdown(holdings, series, { today, bench = null, days = 36
   // Average correlation of the pairs of holdings, weighted by the product of their weights.
   let cs = 0, cw = 0;
   for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) if (C[i][i] > 0 && C[j][j] > 0) { cs += w[i] * w[j] * (C[i][j] / Math.sqrt(C[i][i] * C[j][j])); cw += w[i] * w[j]; }
-  let benchVol = null;
+  let benchVol = null, benchDrawdown = null;
   if (bench) {
     const b = closes(bench.daily);
     const bd = common.filter((q) => b.has(q));
@@ -335,11 +335,64 @@ export function riskBreakdown(holdings, series, { today, bench = null, days = 36
       const br = bd.slice(1).map((q, i) => Math.log(b.get(q) / b.get(bd[i])));
       const bm = br.reduce((a, x) => a + x, 0) / br.length;
       benchVol = Math.sqrt(br.reduce((a, x) => a + (x - bm) ** 2, 0) / (br.length - 1)) * year;
+      benchDrawdown = maxDrawdown(bd, bd.map((q) => b.get(q)));
     }
   }
+  // The largest fall: today's holdings at the past closes, from a high to a later low.
+  const last = common[common.length - 1];
+  const drawdown = maxDrawdown(common, common.map((q) => incl.reduce((a, x) => a + (x.value * x.c.get(q)) / x.c.get(last), 0)));
   const items = incl.map((x, i) => ({ t: x.t, weight: w[i], vol: vols[i], share: variance > 0 ? (w[i] * Cw[i]) / variance : null }))
     .sort((a, b) => (b.share ?? 0) - (a.share ?? 0));
-  return { items, missing, vol, benchVol, ratio, independent: isNum(ratio) ? ratio * ratio : null, corr: cw > 0 ? cs / cw : null, from: common[0], days: n };
+  return { items, missing, vol, benchVol, ratio, independent: isNum(ratio) ? ratio * ratio : null, corr: cw > 0 ? cs / cw : null, from: common[0], days: n, drawdown, benchDrawdown };
+}
+
+// The deepest drop of a series from a high to a later low: { pct (≤ 0), from (the high's day), to (the low's day) }.
+export function maxDrawdown(days, values) {
+  let peak = -Infinity, peakDay = null, best = { pct: 0, from: null, to: null };
+  values.forEach((v, i) => {
+    if (!isNum(v)) return;
+    if (v > peak) { peak = v; peakDay = days[i]; }
+    const dd = v / peak - 1;
+    if (dd < best.pct) best = { pct: dd, from: peakDay, to: days[i] };
+  });
+  return best;
+}
+
+// ---------- Several portfolios ----------
+// The book of portfolios: { active, list: [{ id, name, trial?, holdings?, targets? }] }. The holdings and target
+// weights of the portfolio shown are kept outside the book (where the page reads them), the others' inside it.
+// Each change returns { book, holdings, targets }: the new book and what to show.
+export function bookOf(raw) {
+  const list = Array.isArray(raw?.list) ? raw.list.filter((p) => p && typeof p.id === "string") : [];
+  if (!list.length) return { active: "p1", list: [{ id: "p1", name: "" }] };
+  return { active: list.some((p) => p.id === raw.active) ? raw.active : list[0].id, list };
+}
+// Another portfolio shown (null when there is nothing to change); `current` is what the shown one holds now.
+export function bookSwitch(book, id, current) {
+  if (id === book.active || !book.list.some((p) => p.id === id)) return null;
+  let next = null;
+  const list = book.list.map((p) => {
+    if (p.id === book.active) return { ...p, holdings: current.holdings, targets: current.targets };
+    if (p.id !== id) return p;
+    const { holdings, targets, ...rest } = p;
+    next = { holdings, targets };
+    return rest;
+  });
+  return { book: { active: id, list }, holdings: next.holdings || [], targets: next.targets || {} };
+}
+// A new, empty portfolio, shown at once; a trial one is for trying a mix out.
+export function bookAdd(book, { id, name, trial = false }, current) {
+  return bookSwitch({ ...book, list: [...book.list, { id, name, ...(trial ? { trial: true } : {}) }] }, id, current);
+}
+// The shown portfolio deleted: the first of the others is shown; the last one is only emptied (and its name reset).
+export function bookRemove(book) {
+  if (book.list.length < 2) return { book: { active: book.active, list: [{ id: book.active, name: "" }] }, holdings: [], targets: {} };
+  const rest = book.list.filter((p) => p.id !== book.active);
+  const { holdings, targets, ...first } = rest[0];
+  return { book: { active: first.id, list: [first, ...rest.slice(1)] }, holdings: holdings || [], targets: targets || {} };
+}
+export function bookRename(book, name) {
+  return { ...book, list: book.list.map((p) => (p.id === book.active ? { ...p, name } : p)) };
 }
 
 // ---------- Dividend calendar ----------

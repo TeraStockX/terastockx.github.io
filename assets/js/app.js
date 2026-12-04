@@ -1,5 +1,5 @@
 import { analyze, scoreHistory, gradeKey, GRADE_TONE, DIMENSIONS, METRIC_FORMAT, ENGINE_VERSION, ENGINE_SERIES, PROFILES, OVERALL_WEIGHTS, RISK_WEIGHTS, MARKET_RISK_SHARE, FLAG_PENALTY, MISSING_DIMENSION_SCORE, SMOOTH_PRIOR_WEIGHT, RUNWAY_BAD, RUNWAY_GOOD, NET_CASH_LOSS_SCORE, dividendProfile, DIVIDEND_TONE, DIVIDEND_WEIGHTS, findPeers } from "./scoring.js";
-import { portfolioSummary, PORTFOLIO_LIMITS, PERIODS, periodMove, movePoints, scoreMove, benchMove, riskBreakdown, dividendCalendar, rebalancePlan } from "./portfolio.js";
+import { portfolioSummary, PORTFOLIO_LIMITS, PERIODS, periodMove, movePoints, scoreMove, benchMove, riskBreakdown, dividendCalendar, rebalancePlan, bookOf, bookSwitch, bookAdd, bookRemove, bookRename } from "./portfolio.js";
 import { SCREENS, screenById } from "./screens.js";
 import { LANG_LIST, EN, langMeta, ready, lang, setLang, t, fill, fmt, money, date, num, dict, locale, ltr } from "./i18n/index.js";
 import { barChart, lineChart, wireCharts, donutChart } from "./charts.js";
@@ -305,6 +305,23 @@ function fullMoney(v, cur = "USD") {
 
 function getPortfolio() { try { return JSON.parse(localStorage.getItem("tsx-portfolio") || "[]").filter((h) => h && h.t); } catch { return []; } }
 function setPortfolio(list) { try { localStorage.setItem("tsx-portfolio", JSON.stringify(list)); } catch {} }
+// Several portfolios with names (portfolio.js bookSwitch): the one shown keeps its holdings in "tsx-portfolio", so
+// the bell and the company pages use it; the others are kept in "tsx-portfolios" with their target weights.
+const PF_BOOK = "tsx-portfolios";
+function getPfBook() { try { return bookOf(JSON.parse(localStorage.getItem(PF_BOOK) || "null")); } catch { return bookOf(null); } }
+function setPfBook(book) { try { localStorage.setItem(PF_BOOK, JSON.stringify(book)); } catch {} }
+function showBook(r) {
+  if (!r) return;
+  setPfBook(r.book);
+  setPortfolio(r.holdings);
+  setTargets(r.targets);
+}
+const pfName = (p) => p.name || t("ui.pfDefaultName");
+// What the bell watches: the holdings of every portfolio but the try-out ones.
+function watchedHoldings() {
+  const book = getPfBook();
+  return book.list.filter((p) => !p.trial).flatMap((p) => (p.id === book.active ? getPortfolio() : p.holdings || []));
+}
 
 // ---------- Sector percentile ----------
 
@@ -417,7 +434,7 @@ const NOTIF_SEEN = "tsx-notif-seen";
 const getSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(NOTIF_SEEN) || "[]")); } catch { return new Set(); } };
 const setSeen = (s) => { try { localStorage.setItem(NOTIF_SEEN, JSON.stringify([...s].slice(-500))); } catch {} };
 function notifications(idx) {
-  const pf = getPortfolio();
+  const pf = watchedHoldings();
   const pfT = [...new Set(pf.map((h) => h.t))];
   const wT = getWatch().filter((tk) => !pfT.includes(tk));
   const etfs = etfCache?.etfs ? new Map(etfCache.etfs.map((e) => [e.t, e])) : null;
@@ -490,7 +507,7 @@ function renderBell() {
   document.getElementById("bell-read")?.addEventListener("click", () => {
     const idx = indexCache;
     if (!idx) return;
-    const pfT = [...new Set(getPortfolio().map((h) => h.t))];
+    const pfT = [...new Set(watchedHoldings().map((h) => h.t))];
     setPfSnaps(Object.fromEntries(pfT.filter((tk) => idx.byT.has(tk)).map((tk) => [tk, snapOf(idx.byT.get(tk))])));
     setSnaps(Object.fromEntries(getWatch().filter((tk) => idx.byT.has(tk)).map((tk) => [tk, snapOf(idx.byT.get(tk))])));
     renderBell();
@@ -1918,6 +1935,19 @@ const PW_TEXT = {
   unscored: (w) => t("pw.unscored", { list: w.list.join(", ") }),
 };
 
+// Small line icons of the portfolio page.
+const pfIcon = (d) => `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="${d}"/></svg>`;
+const PF_ICONS = {
+  plus: pfIcon("M12 5v14M5 12h14"),
+  flask: pfIcon("M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3M7.5 14h9"),
+  pencil: pfIcon("M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"),
+  trash: pfIcon("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"),
+  check: pfIcon("M4 4h16v16H4zM8 12l3 3 5-6"),
+};
+// Session choices of the portfolio page: shares or an amount when adding (per portfolio), the rebalancing open.
+const pfUnits = new Map();
+let pfRbOpen = false;
+
 async function renderPortfolio(prefill = "") {
   document.title = `${t("ui.navPortfolio")} | TeraStockX`;
   app.innerHTML = `<div class="skeleton"></div>`;
@@ -1929,6 +1959,8 @@ async function renderPortfolio(prefill = "") {
   // A European ETF typed or recognised by its ticker alone ("VUAG"): its first listing.
   for (const e of ucits.etfs || []) if (!rows.has(e.dt)) rows.set(e.dt, rows.get(e.t));
   const list = getPortfolio();
+  const book = getPfBook();
+  const shown = book.list.find((x) => x.id === book.active);
   const p = portfolioSummary(list.map((h) => ({ ...h, row: rows.get(h.t) })));
   const cur = pfCurrency(fx);
   const rate = cur === "USD" ? 1 : fx[cur] || 1; // US dollars per unit of the chosen currency
@@ -1961,7 +1993,7 @@ async function renderPortfolio(prefill = "") {
         ? `<input class="pf-shares pf-dy" type="number" min="0" max="100" step="any" inputmode="decimal" data-t="${esc(h.t)}" value="${isNum(h.dy) ? +(h.dy * 100).toFixed(4) : ""}" placeholder="${isNum(h.row.dy) ? num(h.row.dy * 100, 2) : "%"}" aria-label="${esc(t("ui.etfYieldInput"))} ${esc(h.t)}">`
         : isNum(h.row?.dy) ? fmt(h.row.dy, "pct") : "–")}
       ${cell("ph-ds num", t("ui.dividendSafety"), isNum(h.row?.ds) ? `<span class="pill tone-${DIVIDEND_TONE[dividendLevelOf(h.row.ds)]}"><span class="dot"></span>${h.row.ds}</span>` : "–")}
-      <div class="ph ph-rm"><button class="icon-btn" data-rm="${esc(h.t)}" aria-label="${esc(t("ui.remove"))} ${esc(h.t)}">×</button></div>
+      <div class="ph ph-rm"><button class="icon-btn pf-x" data-rm="${esc(h.t)}" aria-label="${esc(t("ui.remove"))} ${esc(h.t)}">×</button><input type="checkbox" class="pf-pick" data-t="${esc(h.t)}" aria-label="${esc(t("ui.pfSelect"))}: ${esc(tickerOf(h))}"></div>
     </div>`;
   const head = `<div class="pf-row pf-head" aria-hidden="true"><span>${esc(t("ui.company"))}</span><span>${esc(t("ui.pfShares"))}</span><span>${esc(t("ui.pfCost"))}</span><span class="num">${esc(t("ui.pfPrice"))}</span><span class="num">${esc(t("ui.pfValueCol"))}</span><span class="num">${esc(t("ui.pfWeight"))}</span><span class="num">${esc(t("ui.overallScore"))}</span><span class="num">${esc(t("ui.risk"))}</span><span class="num">${esc(t("ui.dividendYieldShort"))}</span><span class="num">${esc(t("ui.dividendSafety"))}</span><span></span></div>`;
   // 5. Allocation: by holding (the largest seven) and by trading currency.
@@ -1979,7 +2011,7 @@ async function renderPortfolio(prefill = "") {
   for (const tk of pfCos) if (!pfSnaps[tk]) { pfSnaps[tk] = snapOf(rows.get(tk)); added = true; }
   if (added || firstVisit) { try { localStorage.setItem("tsx-pf-snap", JSON.stringify(pfSnaps)); if (firstVisit) localStorage.setItem("tsx-pf-seen", new Date().toISOString()); } catch {} }
   const pfAlerts = companyAlerts(idx, pfCos, pfSnaps);
-  const alertsCard = !pfCos.length ? "" : pfAlerts.length ? `<div class="glass alerts pad pf-alerts">
+  const alertsCard = !pfCos.length || shown.trial ? "" : pfAlerts.length ? `<div class="glass alerts pad pf-alerts">
       <div class="section-title" style="margin:0 0 10px">${esc(t("ui.pfAlertsTitle"))} <span class="pill tone-serious"><span class="dot"></span>${pfAlerts.length}</span></div>
       <ul>${pfAlerts.map((x) => `<li><span class="pill tone-${x.tone}"><span class="dot"></span>${esc(x.t)}</span> <a href="#/c/${encodeURIComponent(x.t)}">${esc(x.text)}</a></li>`).join("")}</ul>
       <button type="button" class="btn" id="pf-alerts-seen">${esc(t("ui.alertsSeen"))}</button>
@@ -2006,11 +2038,12 @@ async function renderPortfolio(prefill = "") {
       ${p.warnings.length ? `<ul class="pf-warn">${p.warnings.map((w) => `<li><span class="pill tone-${tone[w.level]}"><span class="dot"></span>${esc(t(w.level === "critical" ? "ui.critical" : w.level === "warning" ? "ui.warningTag" : "ui.pfInfo"))}</span> ${esc(PW_TEXT[w.id](w))}</li>`).join("")}</ul>`
         : `<p class="small" style="margin:0"><span class="pill tone-good"><span class="dot"></span>${esc(t("ui.pfOk"))}</span></p>`}
     </div>
-    <h2 class="section-title">${esc(t("ui.pfHoldings"))} <span class="muted">(${list.length})</span></h2>
+    <div class="pf-hold-top"><h2 class="section-title">${esc(t("ui.pfHoldings"))} <span class="muted">(${list.length})</span></h2>
+      <div class="pf-sel-tools"><button type="button" class="btn" id="pf-sel">${PF_ICONS.check}<span>${esc(t("ui.pfSelect"))}</span></button>
+        <span class="pf-sel-on" id="pf-sel-on" hidden><button type="button" class="btn" id="pf-sel-all" aria-pressed="false">${esc(t("ui.pfSelectAll"))}</button><button type="button" class="btn pf-sel-del" id="pf-sel-del" disabled>${esc(t("ui.pfDeleteSel", { n: 0 }))}</button><button type="button" class="btn btn-primary" id="pf-sel-done">${esc(t("ui.pfDone"))}</button></span></div></div>
     <div class="glass pf-hold">${head}${p.positions.map(holding).join("")}</div>
     <p class="small muted" style="margin-top:12px">${esc(t("ui.pfNote", { d: updatedWhen(idx.generated, { lower: true }), c: cur }))}${p.etfWeight > 0 ? ` ${esc(t("ui.etfNote"))}` : ""} ${esc(t("ui.pfGainNote"))}</p>
     ${p.missingYield.length ? `<div class="notice" style="margin-top:10px"><span>ℹ️</span><span>${esc(t("ui.etfYieldMissing", { list: p.missingYield.map(dispT).join(", ") }))}</span></div>` : ""}
-    ${p.positions.filter((x) => isNum(x.value)).length >= 2 ? `<h2 class="section-title">${esc(t("ui.rbTitle"))}</h2><div class="glass pad pf-rb" id="pf-rb"></div>` : ""}
     <h2 class="section-title">${esc(t("ui.pfHistTitle"))}</h2>
     <div class="pf-move" id="pf-move">
       <div class="pf-periods" role="group" aria-label="${esc(t("ui.period"))}">${PERIODS.map((id) => `<button type="button" class="chip-toggle" data-period="${id}" aria-pressed="false">${esc(periodLabel(id))}</button>`).join("")}</div>
@@ -2024,14 +2057,30 @@ async function renderPortfolio(prefill = "") {
     <div class="donut-grid">
       ${donutChart(t("ui.pfByHolding"), byHolding, pct, String(p.positions.length))}
       ${donutChart(t("ui.pfByCurrency"), byCurrency, pct)}
-    </div>` : `<div class="glass empty">${esc(t("ui.pfEmpty"))}</div>`;
+    </div>
+    ${p.positions.filter((x) => isNum(x.value)).length >= 2 ? `<details class="glass pf-rb-box" id="pf-rb-box"${pfRbOpen ? " open" : ""}><summary>${esc(t("ui.rbTitle"))}</summary><div class="pf-rb" id="pf-rb"></div></details>` : ""}` : `<div class="glass empty">${esc(t(shown.trial ? "ui.pfTryEmpty" : "ui.pfEmpty"))}</div>`;
 
+  // Shares or an amount of money: a try-out portfolio starts with amounts.
+  const unit = pfUnits.get(book.active) || (shown.trial ? "amt" : "sh");
   app.innerHTML = `
     <div class="pf-title"><div class="prose" style="max-width:none;margin-top:8px"><h1>${esc(t("ui.navPortfolio"))}</h1><p style="max-width:820px">${esc(t("ui.pfIntro"))}</p></div>
       <label class="pf-cur">${esc(t("ui.pfCurrency"))} <select class="select" id="pf-cur">${PF_CURRENCIES.filter((c) => c === "USD" || fx[c]).map((c) => `<option value="${c}" ${c === cur ? "selected" : ""}>${c}</option>`).join("")}</select></label></div>
+    <div class="pf-book">
+      <div class="pf-book-pick">
+        <select class="select" id="pf-book" aria-label="${esc(t("ui.navPortfolio"))}">${book.list.map((x) => `<option value="${esc(x.id)}"${x.id === book.active ? " selected" : ""}>${esc(pfName(x))}</option>`).join("")}</select>
+        <button type="button" class="icon-btn pf-ic" id="pf-rename" title="${esc(t("ui.pfRename"))}" aria-label="${esc(t("ui.pfRename"))}">${PF_ICONS.pencil}</button>
+        ${book.list.length > 1 || list.length ? `<button type="button" class="icon-btn pf-ic pf-del" id="pf-del" title="${esc(t("ui.pfDelete"))}" aria-label="${esc(t("ui.pfDelete"))}">${PF_ICONS.trash}</button>` : ""}
+      </div>
+      <div class="pf-book-add">
+        <button type="button" class="btn" id="pf-new">${PF_ICONS.plus}<span>${esc(t("ui.pfNew"))}</span></button>
+        <button type="button" class="btn" id="pf-try" title="${esc(t("ui.pfTryTitle"))}">${PF_ICONS.flask}<span>${esc(t("ui.pfTry"))}</span></button>
+      </div>
+    </div>
+    ${shown.trial ? `<p class="small pf-try-hint">${PF_ICONS.flask}<span>${esc(t("ui.pfTryHint"))}</span></p>` : ""}
     <form class="glass pad pf-add" id="pf-add">
       ${pickerField("pf-t", t("ui.pfAddPlaceholder"), prefill, t("ui.company"))}
-      <input id="pf-n" type="number" min="0" step="any" inputmode="decimal" placeholder="${esc(t("ui.pfShares"))}" aria-label="${esc(t("ui.pfShares"))}">
+      <input id="pf-n" type="number" min="0" step="any" inputmode="decimal" placeholder="${esc(t(unit === "amt" ? "ui.pfAmount" : "ui.pfShares"))}" aria-label="${esc(t(unit === "amt" ? "ui.pfAmount" : "ui.pfShares"))}">
+      <select class="select pf-unit" id="pf-unit" aria-label="${esc(`${t("ui.pfShares")} / ${t("ui.pfAmount")}`)}"><option value="sh"${unit === "sh" ? " selected" : ""}>${esc(t("ui.pfUnitShares"))}</option><option value="amt"${unit === "amt" ? " selected" : ""}>${esc(cur)}</option></select>
       <button class="btn btn-primary" type="submit">${esc(t("ui.pfAdd"))}</button>
       ${getWatch().length ? `<button class="btn" type="button" id="pf-watch">${esc(t("ui.pfFromWatch"))}</button>` : ""}
       <button class="btn" type="button" id="pf-shot" title="${esc(t("ocr.hint"))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>${esc(t("ocr.button"))}</span></button>
@@ -2060,17 +2109,36 @@ async function renderPortfolio(prefill = "") {
     // A name or a mistyped ticker: the best match.
     if (tk && !rows.has(tk)) tk = picker.resolve()?.t || tk;
     const n = Number(document.getElementById("pf-n").value);
-    if (!rows.has(tk)) { document.getElementById("pf-msg").textContent = t("ui.notFound", { t: tk }); return; }
-    tk = rows.get(tk).t || tk; // "VUAG" → its listing "VUAG:LSE"
-    if (!(n > 0)) { document.getElementById("pf-msg").textContent = t("ui.pfNeedShares"); return; }
+    const msg = (text) => { document.getElementById("pf-msg").textContent = text; };
+    if (!rows.has(tk)) { msg(t("ui.notFound", { t: tk })); return; }
+    const row = rows.get(tk);
+    tk = row.t || tk; // "VUAG" → its listing "VUAG:LSE"
+    const amount = document.getElementById("pf-unit").value === "amt";
+    if (!(n > 0)) { msg(t(amount ? "ui.pfNeedAmount" : "ui.pfNeedShares")); return; }
+    // An amount: as many shares as it buys at today's price, which is also the purchase price.
+    if (amount && !(isNum(row.px) && row.px > 0)) { msg(t("ui.notEnough")); return; }
+    const shares = amount ? +((n * rate) / row.px).toFixed(6) : n;
+    const cost = amount ? (row.ucits ? row.pxLocal : row.px) : null;
     const cur = getPortfolio();
     const ex = cur.find((h) => h.t === tk);
-    if (ex) ex.shares = +(ex.shares + n).toFixed(6); else cur.push({ t: tk, shares: n });
+    if (ex) {
+      if (isNum(cost) && isNum(ex.cost)) ex.cost = +((ex.cost * ex.shares + cost * shares) / (ex.shares + shares)).toFixed(4);
+      ex.shares = +(ex.shares + shares).toFixed(6);
+    } else cur.push(isNum(cost) ? { t: tk, shares, cost: +cost.toFixed(4) } : { t: tk, shares });
     if (location.hash !== "#/portfolio") history.replaceState(null, "", "#/portfolio");
     save(cur);
   });
   wireScreenshotImport(rows, save);
   wireRebalance(p, { inCur, cur, rate });
+  wireBook(shown, list.length);
+  document.getElementById("pf-unit").addEventListener("change", (e) => {
+    pfUnits.set(book.active, e.target.value);
+    const inp = document.getElementById("pf-n"), label = t(e.target.value === "amt" ? "ui.pfAmount" : "ui.pfShares");
+    inp.placeholder = label;
+    inp.setAttribute("aria-label", label);
+  });
+  document.getElementById("pf-rb-box")?.addEventListener("toggle", (e) => { pfRbOpen = e.target.open; });
+  wireSelection(save);
   document.getElementById("pf-watch")?.addEventListener("click", () => {
     const cur = getPortfolio();
     for (const tk of getWatch()) if (rows.has(tk) && !cur.some((h) => h.t === tk)) cur.push({ t: tk, shares: 1 });
@@ -2099,7 +2167,75 @@ async function renderPortfolio(prefill = "") {
     renderPortfolio();
   });
   document.getElementById("pf-cur")?.addEventListener("change", (e) => { try { localStorage.setItem("tsx-pf-cur", e.target.value); } catch {} renderPortfolio(); });
-  if (list.length) wireMovement(p, fx, cur, rate, rows.get("SPY"));
+  renderBell(); // the holdings may have changed
+  if (list.length) wireMovement(p, fx, cur, rate, rows.get("SPY"), !!shown.trial);
+}
+
+// The portfolios: shown by the choice, a new one (named), a try-out one, renamed, deleted.
+function wireBook(shown, count) {
+  const now = () => ({ holdings: getPortfolio(), targets: getTargets() });
+  const newId = () => `p${Date.now().toString(36)}`;
+  // The first "Portfolio 2" / "Try-out 1" not in use yet.
+  const freeName = (b, key, n = 1) => { while (b.list.some((x) => pfName(x) === t(key, { n }))) n++; return t(key, { n }); };
+  document.getElementById("pf-book").addEventListener("change", (e) => { showBook(bookSwitch(getPfBook(), e.target.value, now())); renderPortfolio(); });
+  document.getElementById("pf-new").addEventListener("click", () => {
+    const b = getPfBook();
+    const name = prompt(t("ui.pfNewPrompt"), freeName(b, "ui.pfNewName", b.list.length + 1));
+    if (name === null) return;
+    showBook(bookAdd(b, { id: newId(), name: name.trim().slice(0, 40) }, now()));
+    renderPortfolio();
+  });
+  document.getElementById("pf-try").addEventListener("click", async () => {
+    // An empty try-out portfolio shown already is used as it is.
+    if (!(shown.trial && !count)) {
+      const b = getPfBook();
+      showBook(bookAdd(b, { id: newId(), name: freeName(b, "ui.pfTryName"), trial: true }, now()));
+      await renderPortfolio();
+    }
+    document.getElementById("pf-t")?.focus();
+  });
+  document.getElementById("pf-rename").addEventListener("click", () => {
+    const b = getPfBook();
+    const name = prompt(t("ui.pfRenamePrompt"), pfName(shown));
+    if (name === null || !name.trim() || name.trim() === pfName(shown)) return;
+    setPfBook(bookRename(b, name.trim().slice(0, 40)));
+    renderPortfolio();
+  });
+  document.getElementById("pf-del")?.addEventListener("click", () => {
+    if (!confirm(t("ui.pfDeleteConfirm", { p: pfName(shown), n: count }))) return;
+    showBook(bookRemove(getPfBook()));
+    renderPortfolio();
+  });
+}
+
+// Selecting holdings: a tick box on each, "all", and deleting the ones ticked.
+function wireSelection(save) {
+  const hold = app.querySelector(".pf-hold"), on = document.getElementById("pf-sel-on"), start = document.getElementById("pf-sel");
+  if (!hold || !on || !start) return;
+  const picks = () => [...hold.querySelectorAll(".pf-pick")];
+  const count = () => {
+    const n = picks().filter((c) => c.checked).length;
+    const del = document.getElementById("pf-sel-del");
+    del.textContent = t("ui.pfDeleteSel", { n });
+    del.disabled = !n;
+    document.getElementById("pf-sel-all").setAttribute("aria-pressed", String(n > 0 && n === picks().length));
+  };
+  const selecting = (yes) => {
+    hold.classList.toggle("selecting", yes);
+    on.hidden = !yes;
+    start.hidden = yes;
+    if (!yes) picks().forEach((c) => { c.checked = false; });
+    count();
+  };
+  start.addEventListener("click", () => selecting(true));
+  document.getElementById("pf-sel-done").addEventListener("click", () => selecting(false));
+  document.getElementById("pf-sel-all").addEventListener("click", () => { const all = picks().every((c) => c.checked); picks().forEach((c) => { c.checked = !all; }); count(); });
+  picks().forEach((c) => c.addEventListener("change", count));
+  document.getElementById("pf-sel-del").addEventListener("click", () => {
+    const sel = new Set(picks().filter((c) => c.checked).map((c) => c.dataset.t));
+    if (!sel.size || !confirm(t("ui.pfDeleteSelConfirm", { n: sel.size }))) return;
+    save(getPortfolio().filter((h) => !sel.has(h.t)));
+  });
 }
 
 // ---------- Portfolio: how it moved ----------
@@ -2129,10 +2265,12 @@ function loadFundPrices(key) {
 
 // The movement section: every period is computed once the price and score histories are loaded; the buttons
 // switch between them (the choice is remembered in this browser).
-async function wireMovement(p, fx, cur, rate, spy) {
+async function wireMovement(p, fx, cur, rate, spy, trial = false) {
   const box = document.getElementById("pf-move");
-  let sel = "1d";
-  try { const s = localStorage.getItem("tsx-pf-period"); if (PERIODS.includes(s)) sel = s; } catch {}
+  // A try-out portfolio starts on one year: what the mix would have returned. Its choice is remembered apart.
+  const key = trial ? "tsx-pf-period-try" : "tsx-pf-period";
+  let sel = trial ? "1y" : "1d";
+  try { const s = localStorage.getItem(key); if (PERIODS.includes(s)) sel = s; } catch {}
   let data = null;
   const show = () => {
     box.querySelectorAll("[data-period]").forEach((b) => { const on = b.dataset.period === sel; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
@@ -2141,7 +2279,7 @@ async function wireMovement(p, fx, cur, rate, spy) {
     body.innerHTML = movementView(sel, data, cur, rate, box.clientWidth);
     wireCharts(body);
   };
-  box.querySelectorAll("[data-period]").forEach((b) => b.addEventListener("click", () => { sel = b.dataset.period; try { localStorage.setItem("tsx-pf-period", sel); } catch {} show(); }));
+  box.querySelectorAll("[data-period]").forEach((b) => b.addEventListener("click", () => { sel = b.dataset.period; try { localStorage.setItem(key, sel); } catch {} show(); }));
   show();
   try { data = await movementData(p, fx, spy); } catch { data = null; }
   if (!document.body.contains(box)) return;
@@ -2204,8 +2342,12 @@ function riskView(r, data) {
       <span class="rk-bars" aria-hidden="true"><span class="rk-w" style="width:${((x.weight / max) * 100).toFixed(1)}%"></span><span class="rk-r${hot ? " hot" : ""}" style="width:${((Math.max(0, share) / max) * 100).toFixed(1)}%"></span></span>
       <span class="rk-v">${esc(pct(x.weight))} → <b class="${hot ? "hot" : ""}">${esc(pct(share))}</b></span></div>`;
   }).join("");
+  const dd = r.drawdown, today = nyToday();
+  const ddKpi = isNum(dd?.pct) ? kpi("ui.pfDrawdown", `<span class="${dd.pct < 0 ? "neg" : ""}">${ltr(`${signOf(dd.pct)}${num(Math.abs(dd.pct * 100), 1)}%`)}</span>`,
+    [dd.from ? `${keyLabel(dd.from, today)} → ${keyLabel(dd.to, today)}` : "", isNum(r.benchDrawdown?.pct) ? t("ui.pfVolBench", { v: ltr(`${signOf(r.benchDrawdown.pct)}${num(Math.abs(r.benchDrawdown.pct * 100), 1)}%`) }) : ""].filter(Boolean).join(" · ")) : "";
   return `<div class="pf-kpis">
       ${kpi("ui.pfVol", esc(pct(r.vol)), isNum(r.benchVol) ? t("ui.pfVolBench", { v: pct(r.benchVol) }) : "")}
+      ${ddKpi}
       ${kpi("ui.pfDivers", `${esc(num(r.independent, 1))} <span class="unit">${esc(t("ui.pfDiversUnit"))}</span>`, t("ui.pfDiversSub", { n: r.items.length, c: num(r.corr ?? 0, 2) }))}
       ${kpi("ui.pfTopRisk", esc(data.names.get(top.t) || top.t), t("ui.pfTopRiskSub", { r: pct(top.share ?? 0), w: pct(top.weight) }))}
     </div>
@@ -2433,6 +2575,10 @@ function wireScreenshotImport(rows, save) {
     }
     const cur = new Map(getPortfolio().map((h) => [h.t, h.shares]));
     const watch = new Set(getWatch());
+    // Holdings not on the screenshots (sold since): removed only when asked.
+    const keyOf = (tk) => rows.get(tk)?.t || tk;
+    const onShots = new Set(found.map((h) => keyOf(h.t)));
+    const gone = [...cur.keys()].filter((tk) => !onShots.has(tk));
     // One list: the recognised holdings (sure ones ticked), then the ones whose company is to be chosen.
     const items = [...found.map((h) => ({ ...h, kind: "h" })), ...unknown.map((u) => ({ ...u, kind: "u", t: null, sure: false }))];
     const okN = items.filter((x) => x.kind === "h" && x.sure && isNum(x.shares)).length;
@@ -2463,6 +2609,7 @@ function wireScreenshotImport(rows, save) {
       <p class="small muted" style="margin:4px 0 12px">${esc(t("ocr.check"))} ${esc(t("ocr.privacy"))}</p>
       ${found.some((h) => h.src === "value") ? `<p class="small session-note glass">${esc(t("ocr.valueOnly"))}</p>` : ""}
       <div class="ocr-list">${items.map(itemHtml).join("")}</div>
+      ${gone.length && found.length ? `<label class="check ocr-rm"><input type="checkbox" id="ocr-rm"> ${esc(t("ocr.removeMissing", { n: gone.length, list: gone.map(dispT).join(", ") }))}</label>` : ""}
       <div class="ocr-actions"><button class="btn btn-primary" type="button" id="ocr-add">${esc(t("ocr.add"))}</button><button class="btn" type="button" id="ocr-cancel">${esc(t("ocr.cancel"))}</button><span class="small muted" id="ocr-msg"></span></div>`);
     const tick = (i) => { const cb = panel.querySelector(`.ocr-on[data-i="${i}"]`); if (cb) cb.checked = true; };
     panel.querySelectorAll(".ocr-n").forEach((inp) => inp.addEventListener("input", () => { if (Number(inp.value) > 0 && (items[inp.dataset.i].kind === "h" || items[inp.dataset.i].t)) tick(inp.dataset.i); }));
@@ -2482,10 +2629,13 @@ function wireScreenshotImport(rows, save) {
     closeBtn();
     document.getElementById("ocr-add").addEventListener("click", () => {
       const picked = [...panel.querySelectorAll(".ocr-on")].filter((cb) => cb.checked).map((cb) => ({ i: Number(cb.dataset.i), t: items[Number(cb.dataset.i)].t, n: Number(panel.querySelector(`.ocr-n[data-i="${cb.dataset.i}"]`).value) }));
-      if (!picked.length) { panel.innerHTML = ""; return; }
+      const prune = !!document.getElementById("ocr-rm")?.checked;
+      if (!picked.length && !prune) { panel.innerHTML = ""; return; }
       if (picked.some((x) => !x.t)) { document.getElementById("ocr-msg").textContent = t("ocr.needCompany"); return; }
       if (picked.some((x) => !(x.n > 0))) { document.getElementById("ocr-msg").textContent = t("ocr.needShares"); return; }
-      const list = getPortfolio();
+      // Kept: what the screenshots show (recognised, or chosen for an unknown row), ticked or not.
+      const shown = new Set(items.filter((x) => x.t).map((x) => keyOf(x.t)));
+      const list = getPortfolio().filter((h) => !prune || shown.has(h.t));
       for (const x of picked) {
         const key = rows.get(x.t)?.t || x.t; // "VUAG" → its listing "VUAG:LSE"
         const ex = list.find((h) => h.t === key);

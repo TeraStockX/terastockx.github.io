@@ -1337,6 +1337,48 @@ test("Portfolio risk: volatility, each holding's share of the risk (adds up to 1
   assert.deepEqual(mix.missing, ["N"]);
   assert.ok(mix.vol > 0 && mix.vol < mix.benchVol);
   assert.equal(riskBreakdown([{ t: "N", value: 1 }], series, { today: "2026-11-25" }).vol, null);
+  // The largest fall: of the holdings together (today's holdings at the past closes) and of the S&P 500.
+  assert.ok(mix.drawdown.pct < 0 && mix.drawdown.from < mix.drawdown.to);
+  assert.ok(mix.benchDrawdown.pct <= mix.drawdown.pct + 1e-12, "A alone falls deeper than A and C together");
+  assert.ok(Math.abs(same.drawdown.pct - riskBreakdown([{ t: "A", value: 1 }], series, { today: "2026-11-25" }).drawdown.pct) < 1e-9, "a holding three times the price moves the same");
+});
+
+test("Largest fall: from a high to a later low, not a low before the high", async () => {
+  const { maxDrawdown } = await import("../assets/js/portfolio.js");
+  const d = ["d1", "d2", "d3", "d4", "d5", "d6"];
+  assert.deepEqual(maxDrawdown(d, [100, 120, 90, 110, 130, 117]), { pct: 90 / 120 - 1, from: "d2", to: "d3" });
+  assert.deepEqual(maxDrawdown(d, [50, 60, 70, 80, 90, 100]), { pct: 0, from: null, to: null }, "only rising");
+  assert.deepEqual(maxDrawdown(d.slice(0, 3), [100, null, 80]), { pct: 80 / 100 - 1, from: "d1", to: "d3" }, "a missing close is skipped");
+});
+
+test("Several portfolios: switching keeps each one's holdings and targets; new, try-out, rename, delete", async () => {
+  const { bookOf, bookSwitch, bookAdd, bookRemove, bookRename } = await import("../assets/js/portfolio.js");
+  // No book yet: one portfolio without a name (its holdings are the ones stored as before).
+  const b0 = bookOf(null);
+  assert.deepEqual(b0, { active: "p1", list: [{ id: "p1", name: "" }] });
+  assert.deepEqual(bookOf({ active: "x", list: [{ id: "a", name: "A" }] }).active, "a", "an unknown active one: the first");
+  const mine = { holdings: [{ t: "AAPL", shares: 3 }], targets: { AAPL: 100 } };
+  // A try-out portfolio: shown at once, empty; the first one keeps its holdings in the book.
+  const r1 = bookAdd(b0, { id: "p2", name: "Try-out 1", trial: true }, mine);
+  assert.deepEqual(r1.holdings, []);
+  assert.deepEqual(r1.targets, {});
+  assert.equal(r1.book.active, "p2");
+  assert.deepEqual(r1.book.list, [{ id: "p1", name: "", ...mine }, { id: "p2", name: "Try-out 1", trial: true }]);
+  // Back to the first: its holdings and targets come back, the try-out keeps its own.
+  const trial = { holdings: [{ t: "KO", shares: 10, cost: 60 }], targets: {} };
+  const r2 = bookSwitch(r1.book, "p1", trial);
+  assert.deepEqual([r2.holdings, r2.targets], [mine.holdings, mine.targets]);
+  assert.deepEqual(r2.book.list, [{ id: "p1", name: "" }, { id: "p2", name: "Try-out 1", trial: true, ...trial }]);
+  assert.equal(bookSwitch(r2.book, "p1", mine), null, "the one shown: nothing to change");
+  assert.equal(bookSwitch(r2.book, "nope", mine), null);
+  // Renamed; then deleted: the other one is shown with its holdings.
+  const named = bookRename(r2.book, "Main");
+  assert.equal(named.list[0].name, "Main");
+  const r3 = bookRemove(named);
+  assert.deepEqual(r3.book, { active: "p2", list: [{ id: "p2", name: "Try-out 1", trial: true }] });
+  assert.deepEqual(r3.holdings, trial.holdings);
+  // The last one is only emptied, its name reset.
+  assert.deepEqual(bookRemove(r3.book), { book: { active: "p2", list: [{ id: "p2", name: "" }] }, holdings: [], targets: {} });
 });
 
 test("Dividend calendar: payment dates of Nasdaq listings, quarterly pattern or yield for the others", async () => {

@@ -776,6 +776,38 @@ table.ocr-table td.num .ocr-note { font-size: 11px; line-height: 1.3; margin-top
 
 /* Portfolio: currency choice, allocation donuts, history charts */
 .pf-title { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 20px; }
+/* Portfolio: the portfolios (choice, new, try-out, rename, delete), selecting holdings, rebalancing folded */
+.pf-book { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 12px; }
+.pf-book-pick { display: flex; gap: 2px; align-items: center; flex: 1 1 300px; max-width: 440px; min-width: 0; }
+.pf-book-pick .select { flex: 1 1 auto; height: 42px; min-width: 0; max-width: none; }
+.pf-book-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.pf-book .btn, .pf-sel-tools .btn { min-height: 42px; }
+.pf-book .btn svg, .pf-sel-tools .btn svg { flex: none; }
+.pf-ic { display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; padding: 0; color: var(--text-2); }
+.pf-ic:hover { color: var(--text); }
+.pf-ic.pf-del:hover { color: var(--critical-ink); }
+.pf-try-hint { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); border: 1px solid rgba(94,162,255,.35); color: var(--text-2); line-height: 1.45; }
+.pf-try-hint svg { flex: none; margin-top: 1px; color: #a9cdff; }
+.pf-add .pf-unit { flex: 0 0 auto; width: auto; min-width: 86px; height: 44px; }
+.pf-hold-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 34px 0 14px; }
+.pf-hold-top .section-title { margin: 0; }
+.pf-sel-tools, .pf-sel-on { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pf-sel-tools [hidden] { display: none; }
+.pf-sel-del:not([disabled]) { border-color: rgba(255,92,92,.5); color: var(--critical-ink); }
+#pf-sel-all[aria-pressed="true"] { background: var(--accent-soft); border-color: rgba(94,162,255,.5); }
+.pf-pick { display: none; width: 22px; height: 22px; margin: 4px; accent-color: var(--accent); cursor: pointer; }
+.pf-hold.selecting .pf-pick { display: inline-block; }
+@media (min-width: 1200px) { .pf-pick { width: 20px; height: 20px; margin: 0 6px; } }
+.pf-hold.selecting .pf-x { display: none; }
+.pf-rb-box { margin: 22px 0 16px; }
+.pf-rb-box > summary { cursor: pointer; list-style: none; padding: 16px 18px; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.pf-rb-box > summary::-webkit-details-marker { display: none; }
+.pf-rb-box > summary::before { content: "▸"; color: var(--text-3); }
+.pf-rb-box[open] > summary::before { content: "▾"; }
+.pf-rb-box .pf-rb { padding: 0 18px 18px; }
+#pf-risk .neg { color: var(--critical-ink); }
+.ocr-rm { display: flex; margin-top: 12px; align-items: flex-start; line-height: 1.45; }
+.ocr-rm input { flex: none; margin-top: 2px; }
 .pf-cur { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); margin: 0 0 14px; white-space: nowrap; }
 .pf-cur .select { width: auto; min-width: 92px; padding-top: 8px; padding-bottom: 8px; }
 .donut-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -861,12 +893,13 @@ table.ocr-table td.num .ocr-note { font-size: 11px; line-height: 1.3; margin-top
 .pf-row .pf-shares { width: 96px; }
 /* Wide screens: one table (the rows share the columns, sized by their content). */
 @media (min-width: 1200px) {
-  .pf-hold { display: grid; grid-template-columns: minmax(150px, 1fr) repeat(9, auto) 32px; }
+  /* The rows' gaps and side padding are part of the table's columns (the last one holds the row's end padding). */
+  .pf-hold { display: grid; grid-template-columns: minmax(150px, 1fr) repeat(9, auto) 48px; column-gap: 12px; }
   .pf-row { grid-column: 1 / -1; grid-template-columns: minmax(150px, 1fr) 84px 84px 92px 112px 56px 92px 70px 96px 120px 32px; grid-template-columns: subgrid; gap: 8px 12px; padding: 10px 16px; border-top: 1px solid var(--border); }
   .pf-row .pf-shares { width: 84px; }
   .pf-row.pf-head { border-top: 0; padding-top: 12px; padding-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
   .pf-row .num { text-align: right; }
-  .pf-row .ph-rm { justify-self: end; padding-inline-start: 12px; }
+  .pf-row .ph-rm { justify-self: end; }
 }
 /* Tablets and phones: a card per holding; the figures as label–value pairs in two columns. */
 @media (max-width: 1199px) {

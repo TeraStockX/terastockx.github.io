@@ -304,7 +304,7 @@ export default {
   "contact": "联系",
   "marketToday": "今日市场",
   "marketMore": "市场与事件",
-  "eventsTitle": "重大公司事件（8-K）", "rbTitle": "再平衡", "rbIntro": "为每项持仓设定目标比例，即可算出需要买入或卖出多少。", "rbEqual": "等权重", "rbCurrent": "当前权重", "rbCash": "追加投资金额", "rbBuyOnly": "只买入（不卖出）", "rbWhole": "整股", "rbNow": "现在", "rbTarget": "目标", "rbAction": "操作", "rbAfter": "调整后", "rbBuy": "买入 {n} 股（{v}）", "rbSell": "卖出 {n} 股（{v}）", "rbNone": "无需操作", "rbSum": "目标合计：{p}", "rbSumOver": "超过 100%：请调低其中一项。", "rbLeft": "剩余现金：{v}", "rbNote": "仅为计算，并非投资建议：不考虑税费、佣金和价格变动，股数向下取整。", "bellTitle": "通知", "bellUnread": "{n} 条未读", "bellAllRead": "全部标为已读", "bellPortfolio": "投资组合", "bellWatch": "关注列表", "bellNone": "暂无新通知。", "bellIntro": "这里显示你的投资组合和关注列表的变化：大幅价格波动、TeraScore 变化、重大事件、削减股息。", "bellNote": "通知显示在本浏览器中；邮件和手机通知将随登录功能推出。", "bellMove": "{t}：{v}（{w}）", "bellPf": "你的投资组合：{v}（{w}）"
+  "eventsTitle": "重大公司事件（8-K）", "rbTitle": "再平衡", "rbIntro": "为每项持仓设定目标比例，即可算出需要买入或卖出多少。", "rbEqual": "等权重", "rbCurrent": "当前权重", "rbCash": "追加投资金额", "rbBuyOnly": "只买入（不卖出）", "rbWhole": "整股", "rbNow": "现在", "rbTarget": "目标", "rbAction": "操作", "rbAfter": "调整后", "rbBuy": "买入 {n} 股（{v}）", "rbSell": "卖出 {n} 股（{v}）", "rbNone": "无需操作", "rbSum": "目标合计：{p}", "rbSumOver": "超过 100%：请调低其中一项。", "rbLeft": "剩余现金：{v}", "rbNote": "仅为计算，并非投资建议：不考虑税费、佣金和价格变动，股数向下取整。", "bellTitle": "通知", "bellUnread": "{n} 条未读", "bellAllRead": "全部标为已读", "bellPortfolio": "投资组合", "bellWatch": "关注列表", "bellNone": "暂无新通知。", "bellIntro": "这里显示你的投资组合和关注列表的变化：大幅价格波动、TeraScore 变化、重大事件、削减股息。", "bellNote": "通知显示在本浏览器中；邮件和手机通知将随登录功能推出。", "bellMove": "{t}：{v}（{w}）", "bellPf": "你的投资组合：{v}（{w}）", "pfDefaultName": "我的投资组合", "pfNew": "新建投资组合", "pfNewPrompt": "新投资组合的名称：", "pfNewName": "投资组合 {n}", "pfRename": "重命名", "pfRenamePrompt": "投资组合的新名称：", "pfDelete": "删除投资组合", "pfDeleteConfirm": "删除投资组合“{p}”（{n} 个持仓）？此操作无法撤销。", "pfTry": "试一试", "pfTryTitle": "试验组合：看看某个组合过去的表现", "pfTryName": "试验 {n}", "pfTryHint": "试验组合：输入你会在每家公司投入多少钱，下方会显示它的回报、最大跌幅、风险和 TeraScore。你的其他投资组合不会改变。", "pfTryEmpty": "试验组合为空。请在上方选择一家公司并输入你会投入的金额。", "pfSelect": "选择", "pfSelectAll": "全部", "pfDeleteSel": "删除（{n}）", "pfDeleteSelConfirm": "删除选中的 {n} 个持仓？", "pfDone": "完成", "pfUnitShares": "股", "pfAmount": "金额", "pfNeedAmount": "请输入金额。", "pfDrawdown": "最大跌幅"
  },
  "pulse": {
   "themes": {
@@ -508,7 +508,7 @@ export default {
   "readingN": "正在读取第 {i} 张图片（共 {n} 张）… {p}%",
   "foundImages": "识别出的持仓：{n}（来自 {k} 张图片）",
   "estimated": "≈ 市值 ÷ 价格，请核对"
- , "summary": "{ok} 项可添加，{c} 项需核对", "checkIt": "请核对股数", "conflict": "读取的数字对不上，请核对股数", "noShares": "图片中没有股数，请填写", "classPick": "哪类股票？", "unknown": "未识别出公司", "pick": "代码或公司名称", "maybe": "可能是：", "needCompany": "请为每个勾选的行选择公司。", "valueOnly": "图片只显示市值时，股数是据此估算的（应用的价格可能与我们的略有不同）：请核对这些行，或添加显示股数的图片。"},
+ , "summary": "{ok} 项可添加，{c} 项需核对", "checkIt": "请核对股数", "conflict": "读取的数字对不上，请核对股数", "noShares": "图片中没有股数，请填写", "classPick": "哪类股票？", "unknown": "未识别出公司", "pick": "代码或公司名称", "maybe": "可能是：", "needCompany": "请为每个勾选的行选择公司。", "valueOnly": "图片只显示市值时，股数是据此估算的（应用的价格可能与我们的略有不同）：请核对这些行，或添加显示股数的图片。", "removeMissing": "从投资组合中移除截图里没有的持仓（{n}：{list}）"},
  "dq": {
   "partial": "部分",
   "partialTitle": "部分分析：TeraScore 的 {p}% 有数据支撑。因缺少数据未评分（最多按 50 分计算）：{d}。",
