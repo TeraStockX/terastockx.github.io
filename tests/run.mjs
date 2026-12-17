@@ -1562,6 +1562,9 @@ test("13F: positions in shares by CUSIP, tickers, and what changed from the quar
   // The filing list: 13F-HR reports only, one per quarter, newest first; the information table's file.
   const sub = { filings: { recent: { form: ["13F-HR", "4", "13F-HR/A", "13F-HR", "13F-HR"], accessionNumber: ["a3", "x", "a2x", "a2", "a1"], filingDate: ["2026-11-14", "2026-11-01", "2026-09-01", "2026-08-14", "2026-05-15"], reportDate: ["2026-09-30", "", "2026-06-30", "2026-06-30", "2026-03-31"] } } };
   assert.deepEqual(m.latestReports(sub).map((r) => r.accession), ["a3", "a2"]);
+  assert.deepEqual([m.quarterBefore("2026-11-14"), m.quarterBefore("2026-02-14"), m.quarterBefore("2026-04-01"), m.quarterBefore("")], ["2026-09-30", "2025-12-31", "2026-03-31", null]);
+  const noDates = { filings: { recent: { ...sub.filings.recent, reportDate: ["", "", "", "", ""] } } };
+  assert.deepEqual(m.latestReports(noDates).map((r) => [r.accession, r.period]), [["a3", "2026-09-30"], ["a2", "2026-06-30"]], "periods from the filing dates");
   assert.equal(m.infoTableName({ directory: { item: [{ name: "primary_doc.xml", size: "4000" }, { name: "46994.xml", size: "90000" }, { name: "0001067983-26-000040-index.html" }] } }), "46994.xml");
   assert.equal(m.infoTableName({ directory: { item: [{ name: "primary_doc.xml" }, { name: "form13fInfoTable.xml" }, { name: "other.xml", size: "999999" }] } }), "form13fInfoTable.xml");
 });

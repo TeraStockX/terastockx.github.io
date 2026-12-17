@@ -150,4 +150,10 @@ export function fmt(v, kind, currency = "USD") {
   }
 }
 
-export const date = (d) => (d ? new Date(d).toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric" }) : "–");
+// A day ("2026-12-15") is shown as that day everywhere: read as midnight UTC, it would be the day before west of
+// Greenwich (New York). A moment (with a time) is shown in the visitor's time zone.
+export const date = (d) => {
+  if (!d) return "–";
+  const day = typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  return new Date(day ? `${d}T12:00:00Z` : d).toLocaleDateString(locale(), { year: "numeric", month: "short", day: "numeric", ...(day ? { timeZone: "UTC" } : {}) });
+};

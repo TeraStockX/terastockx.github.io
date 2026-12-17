@@ -145,6 +145,13 @@ export function compareQuarters(now, before, tickerOf) {
   return { total: now.total, count: a.size, positions: out };
 }
 
+// The last day of the quarter before a day ("2026-11-14" -> "2026-09-30").
+export const quarterBefore = (day) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || "")) return null;
+  const y = Number(day.slice(0, 4)), q = Math.floor((Number(day.slice(5, 7)) - 1) / 3);
+  return new Date(Date.UTC(y, q * 3, 0)).toISOString().slice(0, 10);
+};
+
 // The latest two 13F-HR reports of a manager from its EDGAR filing list (data.sec.gov submissions), newest first:
 // [{ accession, filed, period }]. Amendments are left out; one report per quarter (the latest filed).
 export function latestReports(sub, n = 2) {
@@ -153,7 +160,8 @@ export function latestReports(sub, n = 2) {
   const out = [], periods = new Set();
   for (let i = 0; i < r.form.length; i++) {
     if (r.form[i] !== "13F-HR") continue;
-    const period = r.reportDate?.[i] || null;
+    // The quarter reported; when the list leaves it out, the quarter before the filing (filed within 45 days).
+    const period = r.reportDate?.[i] || quarterBefore(r.filingDate?.[i]);
     if (!period || periods.has(period)) continue;
     periods.add(period);
     out.push({ accession: r.accessionNumber[i], filed: r.filingDate[i], period });
