@@ -392,7 +392,7 @@ export default {
    "ai": "KI"
   },
   "sinceNews": "siden nyheten",
-  "sinceNote": "Ved en nyhet: kursendringen siden nyheten, målt fra siste sluttkurs før den (handel før åpning og etter stengning medregnet). Ved en stor kursbevegelse: dagens bevegelse, før åpning eller etter stengning."
+  "sinceNote": "Ved en nyhet: kursendringen siden nyheten, målt fra siste sluttkurs før den (handel før åpning og etter stengning medregnet). Ved en stor kursbevegelse: dagens bevegelse, før åpning eller etter stengning.", "earlyToday": "I dag er en forkortet handelsdag: de amerikanske børsene stenger kl. {t} (kl. 13 New York-tid).", "earlyNext": "{d}: forkortet handelsdag, de amerikanske børsene stenger kl. {t} (kl. 13 New York-tid)."
  },
  "screens": {
   "top": {

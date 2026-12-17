@@ -1109,6 +1109,16 @@ function dayNote(p, { short = false } = {}) {
   if (d.sec === "holiday") return t("pulse.secHolidayNote", { d: from });
   return "";
 }
+// A shortened session (the exchanges close at 13:00 New York time) today or on the next trading day, with the close
+// in the visitor's time.
+function earlyNote(p) {
+  const d = usDayOf(p);
+  if (!d) return "";
+  const time = (iso) => ltr(new Date(iso).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }));
+  if (d.early) return t("pulse.earlyToday", { t: time(d.early) });
+  if (d.nextEarly) return t("pulse.earlyNext", { d: cap1(new Date(d.nextEarly).toLocaleDateString(locale(), { weekday: "long", month: "short", day: "numeric" })), t: time(d.nextEarly) });
+  return "";
+}
 // When the site last looked for news, and while EDGAR is closed (at night too) when the next filings can come.
 function checkedLine(p) {
   if (!p?.generated) return "";
@@ -1135,7 +1145,7 @@ function storyRow(s) {
 }
 function storiesView(p, { limit = 8 } = {}) {
   const list = (p?.stories || []).slice(0, limit);
-  const note = dayNote(p), checked = checkedLine(p);
+  const note = [dayNote(p), earlyNote(p)].filter(Boolean).join(" "), checked = checkedLine(p);
   return `<h2 class="section-title news-sec">${esc(t("pulse.storiesTitle"))} ${infoTip(`${t("pulse.storiesNote")} ${t("pulse.sinceNote")}`)}</h2>
     ${checked ? `<p class="small muted stories-checked">${esc(checked)}</p>` : ""}
     ${note ? `<p class="glass session-note small day-note">${esc(note)}</p>` : ""}
@@ -1211,8 +1221,8 @@ function homePulse(p) {
     return `<a class="hp-story" href="#/c/${encodeURIComponent(s.t)}" title="${esc(`${t(`pulse.kind.${s.kind}`)}${s.title ? `: ${s.title}` : ""}`)}"><b>${esc(s.t)}</b>${m ? `${chg(m.v)}<span class="hp-when">${esc(m.label)}</span><span class="hp-when" aria-hidden="true">·</span>` : ""}<span class="hp-kind">${esc(t(`pulse.kind.${s.kind}`))}${s.kind !== "move" && (s.at || s.date) ? ` (${esc(newsWhen(s.at || `${s.date}T12:00:00`, { clock: false, lower: true }))})` : ""}</span></a>`;
   });
   if (!market.length && !stories.length) return "";
-  // At the weekend and on holidays: why there is no new news.
-  const note = dayNote(p, { short: true });
+  // At the weekend and on holidays: why there is no new news; a shortened session today or on the next trading day.
+  const note = [dayNote(p, { short: true }), earlyNote(p)].filter(Boolean).join(" ");
   // Before the open the pre-market changes are shown; when the market is closed, the last session's.
   const session = pre ? t("pulse.when.pre") : p.session === "closed" ? t("pulse.when.last") : "";
   return `<div class="glass home-pulse">

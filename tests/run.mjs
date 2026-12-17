@@ -1513,13 +1513,32 @@ test("US calendar: exchange and SEC holidays from their rules", async () => {
   assert.equal(c.nyMoment("2026-07-06", "06:00").toISOString(), "2026-07-06T10:00:00.000Z", "daylight saving time");
 });
 
+test("US calendar: shortened sessions (13:00) after Thanksgiving, on 24 December and 3 July", async () => {
+  const c = await import("../scripts/us-calendar.mjs");
+  const list = (y) => { const out = []; for (let d = `${y}-01-01`; d <= `${y}-12-31`; d = c.addDays(d, 1)) if (c.earlyClose(d)) out.push(`${d.slice(5)} ${c.earlyClose(d)}`); return out; };
+  // NYSE's published calendars: 3 July on a Friday is the Independence Day holiday (2026); 24 December on a Friday
+  // the Christmas holiday (2027); 3 July and 24 December on a Saturday or Sunday are no trading days.
+  assert.deepEqual(list(2025), ["07-03 independence", "11-28 thanksgiving", "12-24 christmas"]);
+  assert.deepEqual(list(2026), ["11-27 thanksgiving", "12-24 christmas"]);
+  assert.deepEqual(list(2027), ["11-26 thanksgiving"]);
+  assert.deepEqual(list(2028), ["07-03 independence", "11-24 thanksgiving"]);
+  assert.equal(c.closeTime("2026-12-24"), "13:00");
+  assert.equal(c.closeTime("2026-12-23"), "16:00");
+  // After a shortened session's close, it is the last close; before it, the day before's.
+  const p = await import("../scripts/pulse.mjs");
+  assert.equal(p.closeDayBefore(new Date("2026-12-24T18:30:00Z")), "2026-12-24", "13:30 New York time");
+  assert.equal(p.closeDayBefore(new Date("2026-12-24T17:30:00Z")), "2026-12-23", "12:30 New York time");
+  assert.equal(p.moveSince("post", new Date("2026-12-24T19:00:00Z")), Date.parse("2026-12-24T18:00:00Z"));
+});
+
 test("US market day: holidays, weekends, EDGAR's hours and the top stories' first day", async () => {
   const { usDay } = await import("../scripts/us-calendar.mjs");
   // Thanksgiving: exchanges and EDGAR closed; Tuesday's news is no longer among the top stories, Wednesday's is.
-  assert.deepEqual(usDay(new Date("2026-11-26T17:50:00Z")), { day: "2026-11-26", market: "holiday", sec: "holiday", holiday: "thanksgiving", next: "2026-11-27", filingsFrom: "2026-11-27T11:00:00.000Z", since: "2026-11-25" });
+  // Friday is a shortened session (13:00 New York time).
+  assert.deepEqual(usDay(new Date("2026-11-26T17:50:00Z")), { day: "2026-11-26", market: "holiday", sec: "holiday", holiday: "thanksgiving", next: "2026-11-27", early: null, nextEarly: "2026-11-27T18:00:00.000Z", filingsFrom: "2026-11-27T11:00:00.000Z", since: "2026-11-25" });
   // The Friday after: Wednesday's and Friday's news; EDGAR opens at 6:00 New York time.
   const fri = usDay(new Date("2026-11-27T08:00:00Z"));
-  assert.deepEqual([fri.market, fri.sec, fri.since, fri.filingsFrom], [null, null, "2026-11-25", "2026-11-27T11:00:00.000Z"]);
+  assert.deepEqual([fri.market, fri.sec, fri.since, fri.filingsFrom, fri.early, fri.nextEarly], [null, null, "2026-11-25", "2026-11-27T11:00:00.000Z", "2026-11-27T18:00:00.000Z", null]);
   assert.equal(usDay(new Date("2026-11-27T12:00:00Z")).filingsFrom, null, "EDGAR open");
   assert.equal(usDay(new Date("2026-11-28T03:30:00Z")).filingsFrom, "2026-11-30T11:00:00.000Z", "Friday 22:30 in New York: EDGAR closed until Monday");
   // The weekend: Friday's news; Monday morning: Friday's and Monday's.

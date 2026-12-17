@@ -392,7 +392,7 @@ export default {
    "ai": "YZ"
   },
   "sinceNews": "haberden bu yana",
-  "sinceNote": "Haberin yanında: hisse fiyatının haberden bu yana değişimi, haberden önceki son kapanış fiyatına göre (seans öncesi ve seans sonrası işlemler dahil). Büyük fiyat hareketinin yanında: günün, seans öncesinin veya seans sonrasının hareketi."
+  "sinceNote": "Haberin yanında: hisse fiyatının haberden bu yana değişimi, haberden önceki son kapanış fiyatına göre (seans öncesi ve seans sonrası işlemler dahil). Büyük fiyat hareketinin yanında: günün, seans öncesinin veya seans sonrasının hareketi.", "earlyToday": "Bugün kısaltılmış seans: ABD borsalarında kapanış {t} (New York saatiyle 13:00).", "earlyNext": "{d}: kısaltılmış seans, ABD borsalarında kapanış {t} (New York saatiyle 13:00)."
  },
  "screens": {
   "top": {

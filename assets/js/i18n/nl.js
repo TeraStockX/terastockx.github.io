@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "sinds het nieuws",
-  "sinceNote": "Naast een nieuwsbericht: de koersverandering sinds het nieuws, gemeten vanaf de laatste slotkoers ervoor (voorbeurs en nabeurs inbegrepen). Naast een grote koersbeweging: de beweging van de dag, voorbeurs of nabeurs."
+  "sinceNote": "Naast een nieuwsbericht: de koersverandering sinds het nieuws, gemeten vanaf de laatste slotkoers ervoor (voorbeurs en nabeurs inbegrepen). Naast een grote koersbeweging: de beweging van de dag, voorbeurs of nabeurs.", "earlyToday": "Vandaag een verkorte handelsdag: de Amerikaanse beurzen sluiten om {t} (13.00 uur New Yorkse tijd).", "earlyNext": "{d}: verkorte handelsdag, de Amerikaanse beurzen sluiten om {t} (13.00 uur New Yorkse tijd)."
  },
  "screens": {
   "top": {

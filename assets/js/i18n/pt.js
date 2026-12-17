@@ -392,7 +392,7 @@ export default {
    "ai": "IA"
   },
   "sinceNews": "desde a notícia",
-  "sinceNote": "Ao lado de uma notícia: a variação da cotação desde a notícia, medida a partir do último fechamento anterior a ela (incluindo pré-mercado e after-market). Ao lado de uma grande variação de preço: a variação do dia, do pré-mercado ou do after-market."
+  "sinceNote": "Ao lado de uma notícia: a variação da cotação desde a notícia, medida a partir do último fechamento anterior a ela (incluindo pré-mercado e after-market). Ao lado de uma grande variação de preço: a variação do dia, do pré-mercado ou do after-market.", "earlyToday": "Hoje o pregão é mais curto: as bolsas dos EUA fecham às {t} (13h no horário de Nova York).", "earlyNext": "{d}: pregão mais curto, as bolsas dos EUA fecham às {t} (13h no horário de Nova York)."
  },
  "screens": {
   "top": {

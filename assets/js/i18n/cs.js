@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "od zprávy",
-  "sinceNote": "U zprávy: změna ceny akcie od zprávy, měřená od poslední uzavírací ceny před ní (včetně obchodů před otevřením a po uzavření). U velkého cenového pohybu: pohyb za den, před otevřením nebo po uzavření."
+  "sinceNote": "U zprávy: změna ceny akcie od zprávy, měřená od poslední uzavírací ceny před ní (včetně obchodů před otevřením a po uzavření). U velkého cenového pohybu: pohyb za den, před otevřením nebo po uzavření.", "earlyToday": "Dnes zkrácené obchodování: americké burzy zavírají v {t} (ve 13:00 newyorského času).", "earlyNext": "{d}: zkrácené obchodování, americké burzy zavírají v {t} (ve 13:00 newyorského času)."
  },
  "screens": {
   "top": {

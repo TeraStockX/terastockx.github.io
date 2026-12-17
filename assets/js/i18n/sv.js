@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "sedan nyheten",
-  "sinceNote": "Bredvid en nyhet: kursförändringen sedan nyheten, räknat från den senaste stängningskursen före den (förhandel och efterhandel inräknade). Bredvid en stor kursrörelse: dagens rörelse, i förhandeln eller i efterhandeln."
+  "sinceNote": "Bredvid en nyhet: kursförändringen sedan nyheten, räknat från den senaste stängningskursen före den (förhandel och efterhandel inräknade). Bredvid en stor kursrörelse: dagens rörelse, i förhandeln eller i efterhandeln.", "earlyToday": "I dag är en förkortad handelsdag: de amerikanska börserna stänger kl. {t} (kl. 13 New York-tid).", "earlyNext": "{d}: förkortad handelsdag, de amerikanska börserna stänger kl. {t} (kl. 13 New York-tid)."
  },
  "screens": {
   "top": {

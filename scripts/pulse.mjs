@@ -2,7 +2,7 @@
 // Built from index rows (price change since the previous close: dc, in percent; TeraScore change since
 // the previous day: d1; first day listed: fs; latest periodic report: lr) and the ETF quotes.
 
-import { usDay, isTradingDay, prevDay, nyMoment } from "./us-calendar.mjs";
+import { usDay, isTradingDay, prevDay, nyMoment, closeTime } from "./us-calendar.mjs";
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
 const DAY = 86400000;
@@ -51,13 +51,13 @@ export function nyTime(when) {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
 const dayBefore = (day) => new Date(Date.parse(`${day}T12:00:00Z`) - DAY).toISOString().slice(0, 10);
-// The day of the last regular close (16:00 New York time on a trading day) before a moment. The exchanges'
+// The day of the last regular close (16:00 New York time on a trading day, 13:00 on a shortened one) before a moment. The exchanges'
 // holidays come from their rules (us-calendar.mjs); a closure not known there is told by the price history
 // (closeOn).
 export function closeDayBefore(when) {
   const ny = nyTime(when);
   let day = ny.slice(0, 10);
-  if (ny.slice(11) < "16:00") day = dayBefore(day);
+  if (ny.slice(11) < closeTime(day)) day = dayBefore(day);
   while (!isTradingDay(day)) day = dayBefore(day);
   return day;
 }
@@ -66,7 +66,7 @@ export function closeDayBefore(when) {
 export function moveSince(when, now = new Date()) {
   const last = closeDayBefore(now);
   const day = when === "day" ? prevDay(nyTime(now).slice(0, 10), isTradingDay) : when === "last" ? prevDay(last, isTradingDay) : last;
-  return nyMoment(day, "16:00").getTime();
+  return nyMoment(day, closeTime(day)).getTime();
 }
 // When a news item came out: the SEC's acceptance time, else its filing date (taken as before the open).
 export const newsTime = (n) => n?.at || (n?.date ? `${n.date}T05:00:00Z` : null);

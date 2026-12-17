@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "sejak berita",
-  "sinceNote": "Di sebelah berita: perubahan harga saham sejak berita, diukur dari harga tutup terakhir sebelumnya (termasuk dagangan pra-pasaran dan selepas waktu dagangan). Di sebelah pergerakan harga besar: pergerakan hari ini, pra-pasaran atau selepas waktu dagangan."
+  "sinceNote": "Di sebelah berita: perubahan harga saham sejak berita, diukur dari harga tutup terakhir sebelumnya (termasuk dagangan pra-pasaran dan selepas waktu dagangan). Di sebelah pergerakan harga besar: pergerakan hari ini, pra-pasaran atau selepas waktu dagangan.", "earlyToday": "Hari ini sesi dagangan dipendekkan: bursa AS ditutup pada {t} (13:00 waktu New York).", "earlyNext": "{d}: sesi dagangan dipendekkan, bursa AS ditutup pada {t} (13:00 waktu New York)."
  },
  "screens": {
   "top": {

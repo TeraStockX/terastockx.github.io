@@ -79,6 +79,21 @@ export function nyMoment(day, hhmm) {
   return new Date(base + 5 * 3600000);
 }
 
+// Shortened sessions: the exchanges close at 13:00 New York time on the day after Thanksgiving, and on 24 December
+// and 3 July when those are trading days (Monday to Thursday; on a Friday each is the holiday itself, observed for
+// a 25 December or 4 July on a Saturday). The holiday a shortened day goes with, or null.
+export const EARLY_CLOSE = "13:00";
+export function earlyClose(day) {
+  if (!isTradingDay(day)) return null;
+  const md = day.slice(5);
+  if (md === "12-24") return "christmas";
+  if (md === "07-03") return "independence";
+  if (md.startsWith("11-") && marketHoliday(addDays(day, -1)) === "thanksgiving") return "thanksgiving";
+  return null;
+}
+// The regular close of a day, New York time.
+export const closeTime = (day) => (earlyClose(day) ? EARLY_CLOSE : "16:00");
+
 // EDGAR takes filings from 6:00 to 22:00 New York time on federal workdays.
 export const EDGAR_HOURS = ["06:00", "22:00"];
 
@@ -86,6 +101,8 @@ export const EDGAR_HOURS = ["06:00", "22:00"];
 // - day: the New York date; market: null on a trading day, else "weekend" or "holiday"; sec: the same for EDGAR;
 //   holiday: the id of the holiday (of the exchanges, else of EDGAR);
 // - next: the next trading day after today;
+// - early, nextEarly: the moment the exchanges close on a shortened session (13:00 New York time) today, on the
+//   next trading day; else null;
 // - filingsFrom: when EDGAR takes filings again, while it is closed (at night, at the weekend, on a holiday),
 //   else null;
 // - since: the first day of the top stories (news of the last filing day before today, and of today).
@@ -96,12 +113,15 @@ export function usDay(now = new Date()) {
   const sh = weekend ? null : secHoliday(day);
   const open = !weekend && !sh && time >= EDGAR_HOURS[0] && time < EDGAR_HOURS[1];
   const nextFiling = !weekend && !sh && time < EDGAR_HOURS[0] ? day : nextDay(day, isFilingDay);
+  const next = nextDay(day, isTradingDay);
   return {
     day,
     market: weekend ? "weekend" : mh ? "holiday" : null,
     sec: weekend ? "weekend" : sh ? "holiday" : null,
     holiday: mh || sh || null,
-    next: nextDay(day, isTradingDay),
+    next,
+    early: earlyClose(day) ? nyMoment(day, EARLY_CLOSE).toISOString() : null,
+    nextEarly: earlyClose(next) ? nyMoment(next, EARLY_CLOSE).toISOString() : null,
     filingsFrom: open ? null : nyMoment(nextFiling, EDGAR_HOURS[0]).toISOString(),
     since: prevDay(day, isFilingDay),
   };

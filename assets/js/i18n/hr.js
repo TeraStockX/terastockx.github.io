@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "od vijesti",
-  "sinceNote": "Uz vijest: promjena cijene dionice od vijesti, u odnosu na posljednju zaključnu cijenu prije nje (uključujući trgovanje prije otvaranja i nakon zatvaranja). Uz veliko kretanje cijene: kretanje toga dana, prije otvaranja ili nakon zatvaranja."
+  "sinceNote": "Uz vijest: promjena cijene dionice od vijesti, u odnosu na posljednju zaključnu cijenu prije nje (uključujući trgovanje prije otvaranja i nakon zatvaranja). Uz veliko kretanje cijene: kretanje toga dana, prije otvaranja ili nakon zatvaranja.", "earlyToday": "Danas je skraćeno trgovanje: američke burze zatvaraju se u {t} (u 13:00 po njujorškom vremenu).", "earlyNext": "{d}: skraćeno trgovanje, američke burze zatvaraju se u {t} (u 13:00 po njujorškom vremenu)."
  },
  "screens": {
   "top": {

@@ -392,7 +392,7 @@ export default {
    "ai": "Tekoäly"
   },
   "sinceNews": "uutisen jälkeen",
-  "sinceNote": "Uutisen vieressä: osakekurssin muutos uutisen jälkeen, laskettuna viimeisimmästä uutista edeltävästä päätöskurssista (kaupankäynti ennen avausta ja jälkimarkkinoilla mukaan lukien). Suuren kurssiliikkeen vieressä: päivän liike, ennen avausta tai jälkimarkkinoilla."
+  "sinceNote": "Uutisen vieressä: osakekurssin muutos uutisen jälkeen, laskettuna viimeisimmästä uutista edeltävästä päätöskurssista (kaupankäynti ennen avausta ja jälkimarkkinoilla mukaan lukien). Suuren kurssiliikkeen vieressä: päivän liike, ennen avausta tai jälkimarkkinoilla.", "earlyToday": "Tänään on lyhennetty kauppapäivä: Yhdysvaltain pörssit sulkeutuvat klo {t} (klo 13 New Yorkin aikaa).", "earlyNext": "{d}: lyhennetty kauppapäivä, Yhdysvaltain pörssit sulkeutuvat klo {t} (klo 13 New Yorkin aikaa)."
  },
  "screens": {
   "top": {
