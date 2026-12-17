@@ -1,5 +1,5 @@
 import { analyze, scoreHistory, gradeKey, GRADE_TONE, DIMENSIONS, METRIC_FORMAT, ENGINE_VERSION, ENGINE_SERIES, PROFILES, OVERALL_WEIGHTS, RISK_WEIGHTS, MARKET_RISK_SHARE, FLAG_PENALTY, MISSING_DIMENSION_SCORE, SMOOTH_PRIOR_WEIGHT, RUNWAY_BAD, RUNWAY_GOOD, NET_CASH_LOSS_SCORE, dividendProfile, DIVIDEND_TONE, DIVIDEND_WEIGHTS, findPeers } from "./scoring.js";
-import { portfolioSummary, PORTFOLIO_LIMITS, PERIODS, periodMove, movePoints, scoreMove, benchMove, riskBreakdown, dividendCalendar, rebalancePlan, bookOf, bookSwitch, bookAdd, bookRemove, bookRename } from "./portfolio.js";
+import { portfolioSummary, PORTFOLIO_LIMITS, PERIODS, periodMove, movePoints, scoreMove, benchMove, riskBreakdown, dividendCalendar, rebalancePlan, bookOf, bookSwitch, bookAdd, bookRemove, bookRename, checkPriceAlerts, alertOp } from "./portfolio.js";
 import { SCREENS, screenById } from "./screens.js";
 import { LANG_LIST, EN, langMeta, ready, lang, setLang, t, fill, fmt, money, date, num, dict, locale, ltr } from "./i18n/index.js";
 import { barChart, lineChart, wireCharts, donutChart } from "./charts.js";
@@ -48,7 +48,7 @@ async function loadSplitIndex() {
       if (quotes.listHash && list.hash === quotes.listHash) keepList(list.hash, text);
     }
     if (!list.id || list.id !== quotes.id) return null;
-    return { generated: quotes.generated, engineVersion: list.engineVersion, scoreKeys: list.scoreKeys, count: list.count, companies: fromColumns(quotes, fromColumns(list)) };
+    return { listId: list.id, generated: quotes.generated, engineVersion: list.engineVersion, scoreKeys: list.scoreKeys, count: list.count, companies: fromColumns(quotes, fromColumns(list)) };
   } catch {
     return null;
   }
@@ -61,7 +61,7 @@ async function loadIndex() {
       if (!r.ok) throw new Error("index.json");
       idx = await r.json();
     }
-    setTimeout(() => renderBell(), 0); // the notifications, once the list is here
+    setTimeout(() => { renderBell(); startQuoteRefresh(); }, 0); // the notifications, once the list is here
     const keys = idx.scoreKeys || ["overall", ...DIMENSIONS];
     for (const c of idx.companies) if (Array.isArray(c.sc)) c.sc = Object.fromEntries(keys.map((k, i) => [k, c.sc[i]]));
     idx.byT = new Map(idx.companies.map((c) => [c.t, c]));
@@ -69,6 +69,31 @@ async function loadIndex() {
   }
   return indexCache;
 }
+
+// While a price alert waits and the page is open: the prices again every 5 minutes (the pace of the intraday
+// update), into the company list, and the bell drawn with them. A new company list (a new id) waits for a reload.
+let quoteTimer = null, quoteLast = 0;
+async function refreshQuotes() {
+  if (!waitingAlerts()) { clearInterval(quoteTimer); quoteTimer = null; return; }
+  if (document.hidden || !indexCache?.listId || Date.now() - quoteLast < 60000) return;
+  quoteLast = Date.now();
+  try {
+    const r = await fetch("data/quotes.json", { cache: "no-cache" });
+    if (!r.ok) return;
+    const q = await r.json();
+    if (q.id !== indexCache.listId || q.generated === indexCache.generated) return;
+    fromColumns(q, indexCache.companies);
+    indexCache.generated = q.generated;
+    renderBell();
+    document.dispatchEvent(new Event("tsx-quotes"));
+  } catch {}
+}
+function startQuoteRefresh() {
+  if (quoteTimer || !waitingAlerts()) return;
+  quoteLast = Date.now();
+  quoteTimer = setInterval(refreshQuotes, 5 * 60 * 1000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && quoteTimer) refreshQuotes(); });
 
 let pulseCache = null;
 async function loadPulse() {
@@ -323,6 +348,18 @@ function watchedHoldings() {
   return book.list.filter((p) => !p.trial).flatMap((p) => (p.id === book.active ? getPortfolio() : p.holdings || []));
 }
 
+// Price alerts (portfolio.js checkPriceAlerts), set on the company pages and kept in this browser. They are checked
+// with the prices of the company list whenever the bell is drawn; a reached one is listed in the bell for a week.
+const PRICE_ALERTS = "tsx-price-alerts";
+function getPriceAlerts() { try { const v = JSON.parse(localStorage.getItem(PRICE_ALERTS) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } }
+function setPriceAlerts(list) { try { localStorage.setItem(PRICE_ALERTS, JSON.stringify(list)); } catch {} }
+const waitingAlerts = () => getPriceAlerts().some((a) => !a.hit);
+function priceAlertsChecked(idx) {
+  const r = checkPriceAlerts(getPriceAlerts(), (tk) => idx?.byT?.get(tk)?.px ?? null, nyToday());
+  if (r.changed) setPriceAlerts(r.alerts);
+  return r.alerts;
+}
+
 // ---------- Sector percentile ----------
 
 function sectorRank(idx, sector, key, value) {
@@ -442,6 +479,13 @@ function notifications(idx) {
   const when = pulseCache?.session === "closed" ? t("pulse.when.last") : t("pulse.when.day");
   const pctOf = (v) => `${v > 0 ? "+" : "−"}${num(Math.abs(v), 2)}%`;
   const out = [];
+  // Price alerts reached (in the last week), the latest first.
+  const today = nyToday();
+  const reached = priceAlertsChecked(idx).map((a, i) => ({ a, i })).filter((x) => x.a.hit);
+  reached.sort((x, y) => (x.a.hit.at < y.a.hit.at ? 1 : x.a.hit.at > y.a.hit.at ? -1 : y.i - x.i));
+  for (const { a } of reached) {
+    out.push({ id: `pa:${a.id}`, group: "price", t: a.t, tone: a.op === "<" ? "critical" : "good", text: t(a.op === "<" ? "ui.bellPriceBelow" : "ui.bellPriceAbove", { t: idx.byT.get(a.t)?.dt || a.t, p: fmt(a.px, "usd"), now: fmt(a.hit.px, "usd"), d: dayLabel(a.hit.at, a.hit.at.slice(0, 4) !== today.slice(0, 4)) }) });
+  }
   // The portfolio's move of the day, when most of its value has a price change.
   let now = 0, before = 0, all = 0;
   for (const h of pf) {
@@ -487,10 +531,13 @@ function renderBell() {
   const unread = items.filter((x) => !seen.has(x.id)).length;
   const row = (x) => `<li class="${seen.has(x.id) ? "" : "unread"}"><span class="pill tone-${x.tone}"><span class="dot"></span>${esc(x.t ? (indexCache?.byT.get(x.t)?.dt || x.t) : "∑")}</span> ${x.t ? `<a href="#/c/${encodeURIComponent(x.t)}">${esc(x.text)}</a>` : `<a href="#/portfolio">${esc(x.text)}</a>`}</li>`;
   const group = (g, title) => { const xs = items.filter((x) => x.group === g); return xs.length ? `<div class="bell-g">${esc(title)}</div><ul>${xs.map(row).join("")}</ul>` : ""; };
+  // The price alerts still waiting, with links to their company pages (where they are changed).
+  const waiting = getPriceAlerts().filter((a) => !a.hit);
+  const waitingLine = waiting.length ? `<p class="small muted bell-pa">${esc(t("ui.bellPriceWaiting"))} ${waiting.map((a) => `<a href="#/c/${encodeURIComponent(a.t)}">${esc(indexCache?.byT.get(a.t)?.dt || a.t)} ${a.op === "<" ? "▼" : "▲"}\u00a0${esc(fmt(a.px, "usd"))}</a>`).join(" · ")}</p>` : "";
   wrap.innerHTML = `<button type="button" class="bell-btn" id="bell-btn" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="bell-panel" aria-label="${esc(t("ui.bellTitle"))}${unread ? ` (${esc(t("ui.bellUnread", { n: unread }))})` : ""}">${bellSvg}${unread ? `<span class="bell-badge">${unread > 9 ? "9+" : unread}</span>` : ""}</button>
     <div class="bell-panel" id="bell-panel" role="dialog" aria-label="${esc(t("ui.bellTitle"))}" ${open ? "" : "hidden"}>
       <div class="bell-head"><b>${esc(t("ui.bellTitle"))}</b>${items.some((x) => x.id.startsWith("al:")) ? `<button type="button" class="btn bell-read" id="bell-read">${esc(t("ui.bellAllRead"))}</button>` : ""}</div>
-      ${items.length ? `${group("pf", t("ui.bellPortfolio"))}${group("watch", t("ui.bellWatch"))}` : `<p class="small muted bell-none">${esc(t("ui.bellNone"))} ${esc(t("ui.bellIntro"))}</p>`}
+      ${items.length ? `${group("price", t("ui.bellPrice"))}${group("pf", t("ui.bellPortfolio"))}${group("watch", t("ui.bellWatch"))}` : `<p class="small muted bell-none">${esc(t("ui.bellNone"))} ${esc(t("ui.bellIntro"))}</p>`}${waitingLine}
       <p class="small muted bell-note">${esc(t("ui.bellNote"))}</p>
     </div>`;
   const btn = document.getElementById("bell-btn"), panel = document.getElementById("bell-panel");
@@ -1280,6 +1327,65 @@ async function renderData(ticker) {
 
 // ---------- Company page ----------
 
+// The price alerts of a company page: the price to reach (its direction from the price now: below it, "falls to";
+// above it, "rises to"), the alerts set, and a note on how they are watched.
+function wirePriceAlerts(tk, first) {
+  const btn = document.getElementById("pa-btn"), panel = document.getElementById("pa-panel");
+  if (!btn || !panel) return;
+  const nowPx = () => { const v = indexCache?.byT?.get(tk)?.px; return isNum(v) ? v : first; };
+  const nowText = () => (isNum(nowPx()) ? t("ui.paNow", { p: fmt(nowPx(), "usd") }) : "");
+  const label = (op, px) => `${op === "<" ? "▼" : "▲"} ${t(op === "<" ? "ui.paBelow" : "ui.paAbove", { p: fmt(px, "usd") })}`;
+  panel.innerHTML = `
+    <form class="pa-form" id="pa-form" novalidate>
+      <label for="pa-px">${esc(t("ui.paLabel"))}</label>
+      <span class="pa-in"><input id="pa-px" type="number" min="0" step="any" inputmode="decimal" autocomplete="off"><span class="muted">USD</span></span>
+      <button class="btn btn-primary" type="submit">${esc(t("ui.paAdd"))}</button>
+      <span class="small muted pa-hint" id="pa-hint" aria-live="polite"></span>
+    </form>
+    <div id="pa-items"></div>
+    <p class="small muted pa-note">${esc(t("ui.paNote"))}</p>`;
+  const input = panel.querySelector("#pa-px"), hint = panel.querySelector("#pa-hint"), items = panel.querySelector("#pa-items");
+  const value = () => { const v = Number(String(input.value).replace(",", ".")); return input.value !== "" && isNum(v) && v > 0 ? v : null; };
+  const showHint = () => { const v = value(); hint.classList.remove("tone-critical"); hint.textContent = v ? `${label(alertOp(v, nowPx()), v)}${nowText() ? ` · ${nowText()}` : ""}` : nowText(); };
+  // The alerts of this company, and their count on the button.
+  const paint = () => {
+    const list = getPriceAlerts().filter((a) => a.t === tk);
+    const waiting = list.filter((a) => !a.hit).length;
+    btn.querySelector(".pa-count")?.remove();
+    if (waiting) btn.insertAdjacentHTML("beforeend", `<span class="pa-count">${waiting}</span>`);
+    const today = nyToday();
+    items.innerHTML = list.length ? `<ul class="pa-list">${list.map((a) => `<li${a.hit ? ` class="hit"` : ""}><span class="pa-what tone-${a.op === "<" ? "critical" : "good"}">${esc(label(a.op, a.px))}</span><span class="small muted">${esc(a.hit ? t("ui.paHit", { d: dayLabel(a.hit.at, a.hit.at.slice(0, 4) !== today.slice(0, 4)), p: fmt(a.hit.px, "usd") }) : t("ui.paActive"))}</span><button type="button" class="icon-btn" data-rm="${esc(a.id)}" aria-label="${esc(t("ui.paRemove"))}" title="${esc(t("ui.paRemove"))}">×</button></li>`).join("")}</ul>` : "";
+    items.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => {
+      setPriceAlerts(getPriceAlerts().filter((a) => a.id !== b.dataset.rm));
+      renderBell();
+      paint();
+    }));
+  };
+  input.addEventListener("input", showHint);
+  panel.querySelector("#pa-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = value();
+    if (!v) { hint.textContent = t("ui.paNeed"); hint.classList.add("tone-critical"); input.focus(); return; }
+    setPriceAlerts([...getPriceAlerts(), { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, t: tk, op: alertOp(v, nowPx()), px: v, at: nyToday() }]);
+    input.value = "";
+    renderBell(); // checks it at once
+    startQuoteRefresh();
+    paint();
+    showHint();
+    input.focus();
+  });
+  btn.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    btn.setAttribute("aria-expanded", String(!panel.hidden));
+    if (!panel.hidden) input.focus();
+  });
+  // New prices (every 5 minutes while an alert waits): the price now and the alerts again, while this page is shown.
+  const onQuotes = () => { if (!panel.isConnected) { document.removeEventListener("tsx-quotes", onQuotes); return; } showHint(); paint(); };
+  document.addEventListener("tsx-quotes", onQuotes);
+  showHint();
+  paint();
+}
+
 async function renderCompany(ticker) {
   app.innerHTML = `<div class="skeleton"></div>`;
   const [c, idx] = await Promise.all([loadCompany(ticker), loadIndex().catch(() => null)]);
@@ -1314,11 +1420,13 @@ async function renderCompany(ticker) {
       <div class="head-actions">
         ${isNum(mk.price) ? `<div class="quote"><div class="px">${fmt(mk.price, "usd")} ${dayChange(mk.changePct)}</div>${isNum(mk.ext?.changePct) ? `<div class="small muted ext-quote">${esc(cap1(t("pulse.extLabel", { w: t(`pulse.when.${mk.ext.session}`), p: fmt(mk.ext.price, "usd") })))} ${dayChange(mk.ext.changePct)}</div>` : ""}<div class="mc">${esc(t("ui.marketCap"))}: ${a.ok && isNum(a.metrics.marketCap) ? money(a.metrics.marketCap) : isNum(mk.marketCap) ? money(mk.marketCap) : "–"}</div></div>` : ""}
         <button class="btn" id="watch">${starSvg(watched)}<span>${esc(t(watched ? "ui.removeWatch" : "ui.addWatch"))}</span></button>
+        <button class="btn pa-btn" id="pa-btn" type="button" aria-expanded="false" aria-controls="pa-panel">${bellSvg}<span>${esc(t("ui.paButton"))}</span></button>
         <a class="btn" href="#/compare/${encodeURIComponent(c.ticker)}">${esc(t("ui.compareWith"))}</a>
         <a class="btn" href="#/portfolio/${encodeURIComponent(c.ticker)}">${esc(t(getPortfolio().some((h) => h.t === c.ticker) ? "ui.inPortfolio" : "ui.addPortfolio"))}</a>
         ${a.ok ? `<a class="btn" href="#/report/${encodeURIComponent(c.ticker)}">${esc(t("ui.pdfReport"))}</a>` : ""}
       </div>
     </div>
+    <div class="glass pa-panel" id="pa-panel" hidden></div>
     <div class="glass tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" data-tab="analysis">${esc(t("ui.tabAnalysis"))}</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="raw">${esc(t("ui.tabRaw"))}</button>
@@ -1337,6 +1445,7 @@ async function renderCompany(ticker) {
     const on = toggleWatch(c.ticker, idx?.companies.find((x) => x.t === c.ticker));
     e.currentTarget.innerHTML = `${starSvg(on)}<span>${esc(t(on ? "ui.removeWatch" : "ui.addWatch"))}</span>`;
   });
+  wirePriceAlerts(c.ticker, isNum(row?.px) ? row.px : mk.price);
   wireCharts(app);
   wirePeers(app);
   wireRaw(app, c);

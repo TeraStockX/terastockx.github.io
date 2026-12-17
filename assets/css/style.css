@@ -196,6 +196,22 @@ table.list tbody tr:hover td { background: var(--glass-hover); }
 .company-head .sub { color: var(--text-2); margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
 .ticker-chip { font-weight: 800; font-size: 13px; padding: 3px 9px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), #3b5bdb); color: #fff; }
 .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Price alerts: the count on the button, the panel under the company head. */
+.pa-count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #050912; font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; }
+.pa-panel { margin-top: 14px; padding: 16px 18px; }
+.pa-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.pa-form label { font-weight: 600; font-size: 14px; }
+.pa-in { display: inline-flex; align-items: center; gap: 6px; }
+.pa-in input { width: 130px; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--glass); color: var(--text); font: inherit; }
+.pa-hint { flex-basis: 100%; min-height: 1.4em; }
+.pa-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.pa-list li { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--border); }
+.pa-list .pa-what { font-weight: 600; font-size: 14px; }
+.pa-list li.hit .pa-what { opacity: .75; }
+.pa-list .icon-btn { margin-inline-start: auto; }
+.pa-note { margin: 10px 0 0; }
+.bell-pa { margin: 10px 0 0; }
+.bell-pa a { color: var(--text-2); white-space: nowrap; }
 .quote { text-align: right; }
 .quote .px { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
 .quote .mc { color: var(--text-2); font-size: 13px; }

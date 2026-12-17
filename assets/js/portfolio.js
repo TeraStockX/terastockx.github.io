@@ -395,6 +395,29 @@ export function bookRename(book, name) {
   return { ...book, list: book.list.map((p) => (p.id === book.active ? { ...p, name } : p)) };
 }
 
+// ---------- Price alerts ----------
+// An alert: { id, t, op, px, at } — op "<": the price falls to px or below, ">": it rises to px or above. Reached
+// once, it is marked with the day and the price that reached it (hit: { at, px }) and is not checked again; reached
+// ones are dropped keepDays days after (the bell lists them for a week). priceOf(ticker): the last price or null.
+export function checkPriceAlerts(alerts, priceOf, today, keepDays = 7) {
+  let changed = false;
+  const out = [];
+  for (const a of alerts || []) {
+    if (!a || typeof a.t !== "string" || !isNum(a.px) || (a.op !== "<" && a.op !== ">")) { changed = true; continue; }
+    if (a.hit) {
+      if (daysBetween(a.hit.at, today) > keepDays) changed = true;
+      else out.push(a);
+      continue;
+    }
+    const px = priceOf(a.t);
+    if (isNum(px) && (a.op === "<" ? px <= a.px : px >= a.px)) { out.push({ ...a, hit: { at: today, px } }); changed = true; }
+    else out.push(a);
+  }
+  return { alerts: out, changed };
+}
+// The direction of a new alert: below the price now means "falls to", otherwise "rises to".
+export const alertOp = (target, now) => (isNum(now) && target < now ? "<" : ">");
+
 // ---------- Dividend calendar ----------
 const addMonths = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return ymd(d).slice(0, 7); };
 const addDays = (day, n) => { const [y, m, d] = day.split("-").map(Number); return ymd(new Date(Date.UTC(y, m - 1, d + n))); };

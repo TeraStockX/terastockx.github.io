@@ -1381,6 +1381,37 @@ test("Several portfolios: switching keeps each one's holdings and targets; new, 
   assert.deepEqual(bookRemove(r3.book), { book: { active: "p2", list: [{ id: "p2", name: "" }] }, holdings: [], targets: {} });
 });
 
+test("Price alerts: reached at or past the price, once; kept a week, then dropped", async () => {
+  const { checkPriceAlerts, alertOp } = await import("../assets/js/portfolio.js");
+  const px = { AAPL: 180, KO: 70, NVDA: null };
+  const priceOf = (tk) => px[tk] ?? null;
+  const alerts = [
+    { id: "a", t: "AAPL", op: "<", px: 180, at: "2026-12-01" }, // at the price: reached
+    { id: "b", t: "AAPL", op: ">", px: 200, at: "2026-12-01" }, // not yet
+    { id: "c", t: "KO", op: ">", px: 69.5, at: "2026-12-01" }, // above: reached
+    { id: "d", t: "NVDA", op: "<", px: 100, at: "2026-12-01" }, // no price: waits
+    { id: "e", t: "KO", op: "<", px: 60, at: "2026-11-01", hit: { at: "2026-12-10", px: 59 } }, // reached 7 days ago: kept
+    { id: "f", t: "KO", op: "<", px: 60, at: "2026-11-01", hit: { at: "2026-12-09", px: 59 } }, // 8 days ago: dropped
+    { id: "g", t: "KO", op: "=", px: 60 }, // broken: dropped
+  ];
+  const r = checkPriceAlerts(alerts, priceOf, "2026-12-17");
+  assert.equal(r.changed, true);
+  assert.deepEqual(r.alerts.map((a) => a.id), ["a", "b", "c", "d", "e"]);
+  assert.deepEqual(r.alerts[0].hit, { at: "2026-12-17", px: 180 });
+  assert.deepEqual(r.alerts[2].hit, { at: "2026-12-17", px: 70 });
+  assert.equal(r.alerts[1].hit, undefined);
+  // A reached alert is not checked again, even when the price comes back; a day later the oldest one goes.
+  px.AAPL = 190;
+  const r2 = checkPriceAlerts(r.alerts, priceOf, "2026-12-17");
+  assert.equal(r2.changed, false);
+  assert.deepEqual(r2.alerts[0].hit, { at: "2026-12-17", px: 180 });
+  assert.deepEqual(checkPriceAlerts(r.alerts, priceOf, "2026-12-18").alerts.map((a) => a.id), ["a", "b", "c", "d"]);
+  // The direction of a new alert follows the price now.
+  assert.equal(alertOp(150, 180), "<");
+  assert.equal(alertOp(200, 180), ">");
+  assert.equal(alertOp(150, null), ">");
+});
+
 test("Dividend calendar: payment dates of Nasdaq listings, quarterly pattern or yield for the others", async () => {
   const { dividendCalendar } = await import("../assets/js/portfolio.js");
   const today = "2026-11-25";
