@@ -815,6 +815,27 @@ table.ocr-table td.num .ocr-note { font-size: 11px; line-height: 1.3; margin-top
 .pf-hold.selecting .pf-pick { display: inline-block; }
 @media (min-width: 1200px) { .pf-pick { width: 20px; height: 20px; margin: 0 6px; } }
 .pf-hold.selecting .pf-x { display: none; }
+/* Closed boxes at the bottom of the news page (insider purchases, well-known investors) */
+.fold-box { margin: 14px 0 0; }
+.fold-box.news-sec { margin-top: 28px; }
+.fold-box > summary { cursor: pointer; list-style: none; padding: 14px 18px; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.fold-box > summary::-webkit-details-marker { display: none; }
+.fold-box > summary::before { content: "▸"; color: var(--text-3); }
+.fold-box[open] > summary::before { content: "▾"; }
+.fold-body { padding: 0 18px 16px; }
+.fold-skel { height: 120px; }
+.inv-news { padding: 10px 0; border-top: 1px solid var(--border); }
+.inv-news:first-child { border-top: 0; padding-top: 0; }
+.inv-trades { margin-top: 3px; line-height: 1.6; }
+.inv-trades .tick { font-weight: 700; }
+.inv-note { margin: 12px 0 0; }
+/* Company page: the well-known investors that hold it */
+.inv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 14px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+.inv-row:first-child { border-top: 0; padding-top: 0; }
+.inv-who { min-width: 0; }
+@media (max-width: 560px) { .inv-row { grid-template-columns: minmax(0, 1fr) auto; } .inv-w { grid-column: 1; grid-row: 2; } .inv-ch { grid-column: 2; grid-row: 1 / span 2; } }
+.ins-fresh { margin-bottom: 16px; }
+.ins-fresh .score-name { margin-bottom: 6px; }
 .pf-rb-box { margin: 22px 0 16px; }
 .pf-rb-box > summary { cursor: pointer; list-style: none; padding: 16px 18px; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; }
 .pf-rb-box > summary::-webkit-details-marker { display: none; }

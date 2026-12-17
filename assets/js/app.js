@@ -112,6 +112,13 @@ async function loadNews() {
   return newsCache;
 }
 
+// Small data files shown on request (well-known investors, fresh insider purchases): loaded once, null if missing.
+const dataFiles = new Map();
+function loadData(name) {
+  if (!dataFiles.has(name)) dataFiles.set(name, fetch(`data/${name}`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  return dataFiles.get(name);
+}
+
 let benchCache = null;
 async function loadBenchmarks() {
   if (!benchCache) {
@@ -1184,7 +1191,8 @@ async function renderNews() {
       <option value="top">${esc(t("ui.newsTop"))}</option><option value="4">${esc(t("ui.onlyCritical"))}</option><option value="3">${esc(t("ui.allSeverities"))}</option>
     </select></div>
     <div id="news-list"></div>
-    ${moreMarketView(pulse)}`;
+    ${moreMarketView(pulse)}
+    ${newsExtrasView()}`;
   const draw = () => {
     const now = Date.now();
     const all = (n.events || []).filter((e) => (state.filter === "top" ? isTopEvent(e) : e.severity >= Number(state.filter)))
@@ -1197,6 +1205,7 @@ async function renderNews() {
   };
   document.getElementById("sev").addEventListener("change", (e) => { state.filter = e.target.value; state.shown = 12; draw(); });
   app.querySelectorAll("table.pulse").forEach((tb) => tb.addEventListener("click", (e) => { if (e.target.closest("a, button")) return; const tr = e.target.closest("tr[data-t]"); if (tr) location.hash = `#/c/${tr.dataset.t}`; }));
+  wireNewsExtras(app);
   draw();
 }
 
@@ -1459,6 +1468,7 @@ async function renderCompany(ticker) {
   wireCharts(app);
   wirePeers(app);
   wireRaw(app, c);
+  fillInvestors(c.ticker);
   aiPage({ page: "company", ticker: c.ticker, title: c.ticker, context: aiCompanyContext(c, a, idx, history) });
 }
 
@@ -1749,6 +1759,7 @@ function analysisView(c, a, idx, history = []) {
     ${charts}
     <h2 class="section-title">${esc(t("ui.insiderTitle"))}</h2>
     ${insiderView(c)}
+    <div id="inv-box"></div>
     <p class="small muted" style="margin-top:22px">${esc(t("ui.engine", { v: ENGINE_VERSION }))}</p>`;
 }
 
@@ -1840,29 +1851,120 @@ function dividendView(c, a) {
 
 // ---------- Insider transactions ----------
 
+const INS_HEAD = () => `<thead><tr><th>${esc(t("ui.insiderDate"))}</th><th>${esc(t("ui.insiderName"))}</th><th>${esc(t("ui.insiderType"))}</th><th>${esc(t("ui.insiderShares"))}</th><th>${esc(t("ui.price"))}</th><th>${esc(t("ui.insiderValue"))}</th></tr></thead>`;
+const ROLE_KEY = { ceo: "ui.roleCeo", cfo: "ui.roleCfo", officer: "ui.roleOfficer", director: "ui.roleDirector" };
+const roleName = (r) => (ROLE_KEY[r] ? t(ROLE_KEY[r]) : "");
 function insiderView(c) {
   const ins = c.insiders;
   // Foreign private issuers (20-F / 40-F filers) are exempt from Form 4 reporting.
   const foreign = c.foreignPrivateIssuer ?? ((c.currency && c.currency !== "USD") || (c.country && c.country !== "United States"));
   const traded = ins && !ins.none && (ins.buy?.count || ins.sell?.count);
-  if (!traded && foreign) return `<div class="glass empty small">${esc(t("ui.insiderForeign"))}</div>`;
+  // Purchases filed after the quarterly data, from the Form 4 filings themselves.
+  const fresh = ins?.fresh || [];
+  if (!traded && !fresh.length && foreign) return `<div class="glass empty small">${esc(t("ui.insiderForeign"))}</div>`;
   if (!ins) return `<div class="glass empty small">${esc(t("ui.notEnough"))}</div>`;
-  if (!traded) return `<div class="glass empty small">${esc(t("ui.insiderNone"))}</div>`;
+  if (!traded && !fresh.length) return `<div class="glass empty small">${esc(t("ui.insiderNone"))}</div>`;
+  const row = (r) => `<tr>
+    <td>${esc(date(r.date))}</td><td>${esc(r.name)}${r.title || r.role ? `<br><span class="small muted">${esc(r.title || roleName(r.role))}</span>` : ""}</td>
+    <td><span class="pill tone-${r.code === "P" ? "good" : "serious"}"><span class="dot"></span>${esc(t(r.code === "P" ? "ui.insiderPurchase" : "ui.insiderSale"))}</span>${r.plan ? ` <span class="badge">${esc(t("ui.insiderPlanTag"))}</span>` : ""}</td>
+    <td class="num">${num(r.shares, 0)}</td><td class="num">${fmt(r.price, "usd")}</td><td class="num">${money(r.value)}</td></tr>`;
+  const freshTable = fresh.length ? `<div class="ins-fresh"><div class="score-name">${esc(t("ui.insiderFresh"))}</div>
+    <div class="table-wrap"><table class="cmp insider">${INS_HEAD()}<tbody>${fresh.map(row).join("")}</tbody></table></div></div>` : "";
+  const period = ins.from && ins.to ? { from: date(ins.from), to: date(ins.to) } : null;
+  if (!traded) return `<div class="glass pad">${freshTable}${period ? `<p class="small muted">${esc(t("ui.insiderNoneSince", period))}</p>` : ""}</div>`;
   const side = (key, s, tone) => `<div class="fact"><div class="k">${esc(t(key))}</div><div class="v"><span class="pill tone-${tone}"><span class="dot"></span>${money(s.value)}</span>
     <span class="small muted">${esc(t("ui.insiderCount", { n: s.count, p: s.insiders }))}</span></div></div>`;
-  const rows = (ins.recent || []).map((r) => `<tr>
-    <td>${esc(date(r.date))}</td><td>${esc(r.name)}${r.title ? `<br><span class="small muted">${esc(r.title)}</span>` : ""}</td>
-    <td><span class="pill tone-${r.code === "P" ? "good" : "serious"}"><span class="dot"></span>${esc(t(r.code === "P" ? "ui.insiderPurchase" : "ui.insiderSale"))}</span>${r.plan ? ` <span class="badge">${esc(t("ui.insiderPlanTag"))}</span>` : ""}</td>
-    <td class="num">${num(r.shares, 0)}</td><td class="num">${fmt(r.price, "usd")}</td><td class="num">${money(r.value)}</td></tr>`).join("");
+  const rows = (ins.recent || []).map(row).join("");
   return `<div class="glass pad">
-    <div class="facts" style="margin-top:0">
+    ${freshTable}
+    <div class="facts"${freshTable ? "" : ` style="margin-top:0"`}>
       ${side("ui.insiderBuys", ins.buy, "good")}
       ${side("ui.insiderSells", ins.sell, "serious")}
       ${ins.plannedSellValue ? `<div class="fact"><div class="k">${esc(t("ui.insiderPlanned"))}</div><div class="v">${money(ins.plannedSellValue)}</div></div>` : ""}
     </div>
-    <p class="small muted">${esc(t("ui.insiderPeriod", { from: date(ins.from), to: date(ins.to) }))}</p>
-    ${rows ? `<div class="table-wrap"><table class="cmp insider"><thead><tr><th>${esc(t("ui.insiderDate"))}</th><th>${esc(t("ui.insiderName"))}</th><th>${esc(t("ui.insiderType"))}</th><th>${esc(t("ui.insiderShares"))}</th><th>${esc(t("ui.price"))}</th><th>${esc(t("ui.insiderValue"))}</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+    <p class="small muted">${esc(t("ui.insiderPeriod", period || { from: "–", to: "–" }))}</p>
+    ${rows ? `<div class="table-wrap"><table class="cmp insider">${INS_HEAD()}<tbody>${rows}</tbody></table></div>` : ""}
   </div>`;
+}
+
+// ---------- Well-known investors (13F reports) and fresh insider purchases ----------
+
+const INV_TONE = { new: "good", add: "good", cut: "serious", sold: "serious" };
+const signedPct = (p) => ltr(`${p > 0 ? "+" : "−"}${num(Math.abs(p) * 100, 0)}%`);
+// What an investor did with a holding in the quarter: "new position", "added +12%", "cut −30%", "sold".
+function invChange(kind, pct) {
+  if (kind === "new") return t("ui.invNew");
+  if (kind === "sold") return t("ui.invSold");
+  if ((kind === "add" || kind === "cut") && isNum(pct)) return t(kind === "add" ? "ui.invAdd" : "ui.invCut", { p: signedPct(pct) });
+  return "";
+}
+const invLatest = (d) => d.investors.map((x) => x.period).sort().at(-1);
+// Company page: which of the investors followed hold it (or sold it in the quarter); nothing when none does.
+async function fillInvestors(ticker) {
+  const d = await loadData("investors.json");
+  const box = document.getElementById("inv-box");
+  const held = d?.by?.[ticker];
+  if (!box || !held?.length) return;
+  box.innerHTML = `<h2 class="section-title">${esc(t("ui.invTitle"))}</h2>
+    <div class="glass pad inv-list">${held.map(([i, w, kind, pct]) => {
+      const inv = d.investors[i], ch = invChange(kind, pct);
+      return `<div class="inv-row"><span class="inv-who"><b>${esc(inv.person)}</b> <span class="muted">· ${esc(inv.name)}</span></span>
+        <span class="inv-w small muted">${kind === "sold" ? "" : esc(t("ui.invWeight", { w: fmt(w, "pct") }))}</span>
+        <span class="inv-ch">${ch ? `<span class="pill tone-${INV_TONE[kind] || "none"}"><span class="dot"></span>${esc(ch)}</span>` : ""}</span></div>`;
+    }).join("")}
+    <p class="small muted inv-note">${esc(t("ui.invNote", { d: date(invLatest(d)) }))}</p></div>`;
+}
+// News page: each investor's quarter, the largest buys and sells.
+function investorsNewsView(d) {
+  if (!d?.investors?.length) return `<p class="small muted">${esc(t("pulse.notYet"))}</p>`;
+  const tick = ([tk, kind, , pct]) => `<a class="tick" href="#/c/${encodeURIComponent(tk)}">${esc(tk)}</a> <span class="muted">${esc(kind === "new" ? t("ui.invNew") : kind === "sold" ? signedPct(-1) : isNum(pct) ? signedPct(pct) : "")}</span>`;
+  const line = (label, list) => `<div class="small inv-trades"><span class="muted">${esc(label)}</span> ${list.length ? list.map(tick).join(", ") : "–"}</div>`;
+  return `${d.investors.map((x) => `<div class="inv-news">
+      <div><b>${esc(x.person)}</b> <span class="muted small">· ${esc(x.name)} · ${esc(date(x.period))}</span></div>
+      ${line(t("ui.invBought"), x.buys || [])}${line(t("ui.invSoldLbl"), x.sells || [])}
+    </div>`).join("")}
+    <p class="small muted inv-note">${esc(t("ui.invNote", { d: date(invLatest(d)) }))}</p>`;
+}
+// A day of the last weeks without its year ("Dec 15").
+const monthDay = (d) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString(locale(), { month: "short", day: "numeric", timeZone: "UTC" }) : "–");
+// News page: the officers' and directors' purchases filed in the last 30 days, added up per company.
+function insiderBuysView(d) {
+  const from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const by = new Map();
+  for (const b of d?.buys || []) {
+    if (b.f < from || (indexCache && !indexCache.byT?.get(b.t))) continue;
+    const x = by.get(b.t) || { t: b.t, v: 0, names: new Set(), role: b.r, last: "" };
+    x.v += b.v;
+    x.names.add(b.n);
+    if (Object.keys(ROLE_KEY).indexOf(b.r) < Object.keys(ROLE_KEY).indexOf(x.role)) x.role = b.r;
+    if (b.d > x.last) x.last = b.d;
+    by.set(b.t, x);
+  }
+  const list = [...by.values()].sort((a, b) => b.v - a.v).slice(0, 25);
+  if (!list.length) return `<p class="small muted">${esc(t("ui.ibNone"))}</p>`;
+  const watch = new Set(getWatch());
+  const rows = (part) => part.map((x) => `<tr data-t="${esc(x.t)}" tabindex="0"><td>${companyCell({ ...fullRow({ t: x.t }), t: x.t }, { watch })}</td>
+    <td class="col-md small">${esc(roleName(x.role))}${x.names.size > 1 ? ` <span class="muted">· ${esc(t("ui.ibPeople", { n: x.names.size }))}</span>` : ""}</td>
+    <td class="num">${money(x.v)}</td><td class="num small"><span class="nowrap">${esc(monthDay(x.last))}</span></td></tr>`).join("");
+  const table = (part) => `<div class="table-wrap"><table class="list pulse compact"><thead><tr><th>${esc(t("ui.company"))}</th><th class="col-md">${esc(t("ui.insiderName"))}</th><th class="num">${esc(t("ui.insiderValue"))}</th><th class="num">${esc(t("ui.insiderDate"))}</th></tr></thead><tbody>${rows(part)}</tbody></table></div>`;
+  return `${table(list.slice(0, 8))}${list.length > 8 ? `<details class="more-rows"><summary>${esc(t("ui.showMore"))} (${list.length - 8})</summary>${table(list.slice(8))}</details>` : ""}
+    <p class="small muted inv-note">${esc(t("ui.ibNote"))}</p>`;
+}
+// The two boxes at the bottom of the news page, closed: loaded when opened.
+function newsExtrasView() {
+  return `<details class="glass fold-box news-sec" data-file="insider-buys.json"><summary>${esc(t("ui.ibTitle"))}</summary><div class="fold-body"></div></details>
+    <details class="glass fold-box" data-file="investors.json"><summary>${esc(t("ui.invNewsTitle"))}</summary><div class="fold-body"></div></details>`;
+}
+function wireNewsExtras(root) {
+  root.querySelectorAll("details.fold-box[data-file]").forEach((box) => box.addEventListener("toggle", async () => {
+    const body = box.querySelector(".fold-body");
+    if (!box.open || body.dataset.done) return;
+    body.dataset.done = "1";
+    body.innerHTML = `<div class="skeleton fold-skel"></div>`;
+    const d = await loadData(box.dataset.file);
+    body.innerHTML = box.dataset.file === "investors.json" ? investorsNewsView(d) : insiderBuysView(d);
+    body.querySelectorAll("tr[data-t]").forEach((tr) => tr.addEventListener("click", (e) => { if (!e.target.closest("a, button")) location.hash = `#/c/${tr.dataset.t}`; }));
+  }));
 }
 
 // ---------- Financial statements ----------

@@ -13,6 +13,30 @@ const URLS = [
   (q) => `https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/${q}_form345.zip`,
   (q) => `https://www.sec.gov/files/dera/data/insider-transactions-data-sets/${q}_form345.zip`,
 ];
+// The page that lists the data sets: its links are used first, so a move of the files does not stop the updates.
+const PAGES = [
+  "https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets",
+  "https://www.sec.gov/dera/data/form-345",
+];
+
+// Links of a page that match `re` (absolute URLs, each once).
+export function pageLinks(html, re, base = "https://www.sec.gov/") {
+  const out = new Set();
+  for (const m of String(html || "").matchAll(/href\s*=\s*["']([^"'#]+)["']/gi)) {
+    const href = m[1].trim();
+    if (!re.test(href)) continue;
+    try { out.add(new URL(href, base).href); } catch { /* not a URL */ }
+  }
+  return [...out];
+}
+// The data sets a page links to: { "2026q3": url }.
+export function dataSetLinks(html) {
+  const out = {};
+  for (const u of pageLinks(html, /\d{4}q[1-4]_form345\.zip$/i)) out[/(\d{4}q[1-4])_form345\.zip$/i.exec(u)[1].toLowerCase()] = u;
+  return out;
+}
+// The last day of a quarter ("2026q3" -> "2026-09-30").
+export const quarterEnd = (q) => { const [y, n] = q.toLowerCase().split("q").map(Number); return new Date(Date.UTC(y, n * 3, 0)).toISOString().slice(0, 10); };
 
 const MONTHS = { JAN: "01", FEB: "02", MAR: "03", APR: "04", MAY: "05", JUN: "06", JUL: "07", AUG: "08", SEP: "09", OCT: "10", NOV: "11", DEC: "12" };
 
@@ -103,24 +127,43 @@ export function finalize(acc, { from, to }) {
   return out;
 }
 
-// Downloads and aggregates the last 12 months. Returns Map(cik -> summary), empty on failure.
+// Downloads and aggregates the 12 months up to the end of the newest data set (a quarter's set comes out a few weeks
+// after it ends). Returns { activity: Map(cik -> summary), end: the last day of the newest set }; empty on failure.
 export async function insiderActivity({ userAgent, now = new Date() } = {}) {
-  const since = new Date(now.getTime() - 365 * 86400000).toISOString().slice(0, 10);
+  const today = now.toISOString().slice(0, 10);
   const work = join(tmpdir(), "tsx-insider");
   mkdirSync(work, { recursive: true });
+  const headers = { "User-Agent": userAgent };
+  let listed = {};
+  for (const page of PAGES) {
+    try {
+      const r = await fetch(page, { headers, signal: AbortSignal.timeout(60000) });
+      if (!r.ok) { console.warn(`  insider data page: HTTP ${r.status} (${page})`); continue; }
+      listed = dataSetLinks(await r.text());
+      if (Object.keys(listed).length) break;
+      console.warn(`  insider data page: no data set links (${page})`);
+    } catch (e) {
+      console.warn(`  insider data page: ${e.message}`);
+    }
+  }
   const acc = new Map();
-  let used = 0;
+  let used = 0, since = null, end = null;
   for (const q of recentQuarters(now, 6)) {
-    if (used >= 5) break; // five quarters always cover the last 365 days
+    if (used >= 5) break; // five quarters always cover the 365 days
     let ok = false;
-    for (const url of URLS) {
+    const failed = [];
+    for (const url of [...new Set([listed[q], ...URLS.map((f) => f(q))].filter(Boolean))]) {
       try {
-        const r = await fetch(url(q), { headers: { "User-Agent": userAgent }, signal: AbortSignal.timeout(180000) });
-        if (!r.ok) continue;
+        const r = await fetch(url, { headers, signal: AbortSignal.timeout(180000) });
+        if (!r.ok) { failed.push(r.status); continue; }
         const zip = join(work, `${q}.zip`), dir = join(work, q);
         writeFileSync(zip, Buffer.from(await r.arrayBuffer()));
         mkdirSync(dir, { recursive: true });
         execFileSync("unzip", ["-o", "-q", zip, "-d", dir]);
+        if (!end) {
+          end = quarterEnd(q) < today ? quarterEnd(q) : today;
+          since = new Date(Date.parse(`${end}T00:00:00Z`) - 365 * 86400000).toISOString().slice(0, 10);
+        }
         await aggregateQuarter(dir, acc, { since });
         ok = true;
         break;
@@ -129,7 +172,7 @@ export async function insiderActivity({ userAgent, now = new Date() } = {}) {
       }
     }
     if (ok) { used++; console.log(`  insider data ${q} loaded`); }
+    else if (failed.length) console.log(`  insider data ${q}: not available (HTTP ${failed.join(", ")})`);
   }
-  return finalize(acc, { from: since, to: now.toISOString().slice(0, 10) });
+  return { activity: end ? finalize(acc, { from: since, to: end }) : new Map(), end };
 }
-

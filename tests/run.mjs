@@ -1513,6 +1513,156 @@ test("US calendar: exchange and SEC holidays from their rules", async () => {
   assert.equal(c.nyMoment("2026-07-06", "06:00").toISOString(), "2026-07-06T10:00:00.000Z", "daylight saving time");
 });
 
+test("13F: positions in shares by CUSIP, tickers, and what changed from the quarter before", async () => {
+  const m = await import("../scripts/investors.mjs");
+  const xml = `<?xml version="1.0"?><ns1:informationTable xmlns:ns1="http://www.sec.gov/edgar/document/thirteenf/informationtable">
+    <ns1:infoTable><ns1:nameOfIssuer>APPLE INC</ns1:nameOfIssuer><ns1:titleOfClass>COM</ns1:titleOfClass><ns1:cusip>037833100</ns1:cusip><ns1:value>600000</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>3000</ns1:sshPrnamt><ns1:sshPrnamtType>SH</ns1:sshPrnamtType></ns1:shrsOrPrnAmt><ns1:investmentDiscretion>SOLE</ns1:investmentDiscretion></ns1:infoTable>
+    <ns1:infoTable><ns1:nameOfIssuer>APPLE INC</ns1:nameOfIssuer><ns1:titleOfClass>COM</ns1:titleOfClass><ns1:cusip>037833100</ns1:cusip><ns1:value>200000</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>1000</ns1:sshPrnamt><ns1:sshPrnamtType>SH</ns1:sshPrnamtType></ns1:shrsOrPrnAmt><ns1:investmentDiscretion>DFND</ns1:investmentDiscretion></ns1:infoTable>
+    <ns1:infoTable><ns1:nameOfIssuer>APPLE INC</ns1:nameOfIssuer><ns1:titleOfClass>COM</ns1:titleOfClass><ns1:cusip>037833100</ns1:cusip><ns1:value>50000</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>250</ns1:sshPrnamt><ns1:sshPrnamtType>SH</ns1:sshPrnamtType></ns1:shrsOrPrnAmt><ns1:putCall>Put</ns1:putCall></ns1:infoTable>
+    <ns1:infoTable><ns1:nameOfIssuer>COCA COLA CO</ns1:nameOfIssuer><ns1:titleOfClass>COM</ns1:titleOfClass><ns1:cusip>191216100</ns1:cusip><ns1:value>200000</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>2000</ns1:sshPrnamt><ns1:sshPrnamtType>SH</ns1:sshPrnamtType></ns1:shrsOrPrnAmt></ns1:infoTable>
+    <ns1:infoTable><ns1:nameOfIssuer>BERKSHIRE HATHAWAY INC DEL</ns1:nameOfIssuer><ns1:titleOfClass>CL B NEW</ns1:titleOfClass><ns1:cusip>084670702</ns1:cusip><ns1:value>100000</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>200</ns1:sshPrnamt><ns1:sshPrnamtType>SH</ns1:sshPrnamtType></ns1:shrsOrPrnAmt></ns1:infoTable>
+    <ns1:infoTable><ns1:nameOfIssuer>SOME BOND</ns1:nameOfIssuer><ns1:titleOfClass>NOTE</ns1:titleOfClass><ns1:cusip>999999AA1</ns1:cusip><ns1:value>90000</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>90000</ns1:sshPrnamt><ns1:sshPrnamtType>PRN</ns1:sshPrnamtType></ns1:shrsOrPrnAmt></ns1:infoTable>
+  </ns1:informationTable>`;
+  const rows = m.parseInfoTable(xml);
+  assert.equal(rows.length, 6);
+  assert.deepEqual(rows[2], { name: "APPLE INC", cls: "COM", cusip: "037833100", value: 50000, shares: 250, type: "SH", putCall: "Put" });
+  // Shares only, options and bonds left out; one position per CUSIP.
+  const now = m.positionsOf(rows);
+  assert.deepEqual([...now.by.keys()], ["037833100", "191216100", "084670702"]);
+  assert.deepEqual([now.by.get("037833100").shares, now.by.get("037833100").value, now.total], [4000, 800000, 1100000]);
+  // Tickers: the fails-to-deliver symbol (BRK.B written without the dot there), else the only company of that name.
+  const fails = "SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE\r\n20261102|084670702|BRKB|1200|BERKSHIRE HATHAWAY INC CL B|500.00\r\n20261102|037833100|AAPL|100|APPLE INC|200.00\r\nTrailer record count 2\r\n";
+  const cusips = m.cusipsFromFails(fails);
+  assert.deepEqual([...cusips], [["084670702", "BRKB"], ["037833100", "AAPL"]]);
+  const tickerOf = m.tickerResolver([{ t: "AAPL", n: "Apple Inc." }, { t: "KO", n: "Coca-Cola Co" }, { t: "BRK.B", n: "Berkshire Hathaway Inc" }, { t: "BRK.A", n: "Berkshire Hathaway Inc" }], cusips);
+  assert.equal(tickerOf("084670702", "BERKSHIRE HATHAWAY INC DEL"), "BRK.B");
+  assert.equal(tickerOf("191216100", "COCA COLA CO"), "KO", "by its name");
+  assert.equal(tickerOf("084670108", "BERKSHIRE HATHAWAY INC DEL"), null, "two companies of that name: no guess");
+  assert.equal(m.tickerResolver([{ t: "KO", n: "Coca-Cola Co" }, { t: "KO", n: "COCA COLA CO" }], new Map())("191216100", "COCA COLA CO"), "KO", "one company under two names");
+  assert.deepEqual(m.failsNames(new Date("2026-01-20T00:00:00Z"), 2), ["cnsfails202601b", "cnsfails202601a", "cnsfails202512b", "cnsfails202512a"]);
+  // The quarter before: fewer Apple shares, Coca-Cola split 2:1 meanwhile, a position sold since.
+  const before = m.positionsOf(m.parseInfoTable(`<informationTable>
+    <infoTable><nameOfIssuer>APPLE INC</nameOfIssuer><cusip>037833100</cusip><value>500000</value><shrsOrPrnAmt><sshPrnamt>3000</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+    <infoTable><nameOfIssuer>COCA COLA CO</nameOfIssuer><cusip>191216100</cusip><value>190000</value><shrsOrPrnAmt><sshPrnamt>1000</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+    <infoTable><nameOfIssuer>APPLE INC</nameOfIssuer><cusip>BAD</cusip><value>1</value><shrsOrPrnAmt><sshPrnamt>1</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+    <infoTable><nameOfIssuer>ACME CORP</nameOfIssuer><cusip>000000AC1</cusip><value>310000</value><shrsOrPrnAmt><sshPrnamt>100</sshPrnamt><sshPrnamtType>SH</sshPrnamtType></shrsOrPrnAmt></infoTable>
+  </informationTable>`));
+  const acme = (cusip, name) => (cusip === "000000AC1" ? "ACME" : tickerOf(cusip, name));
+  const c = m.compareQuarters(now, before, acme);
+  assert.deepEqual(c.positions.map((p) => [p.t, p.kind, Math.round(p.weight * 1000) / 1000, p.pct != null ? Math.round(p.pct * 1000) / 1000 : null]), [
+    ["AAPL", "add", 0.727, 0.333], ["ACME", "sold", 0.31, null], ["KO", "same", 0.182, null], ["BRK.B", "new", 0.091, null],
+  ]);
+  assert.equal(c.count, 3);
+  // The file: the investors, and per ticker who holds it, the largest weight first.
+  const out = m.buildInvestors([{ id: "x", name: "X Capital", person: "X", period: "2026-09-30", filed: "2026-11-14", compare: c }], { now: new Date("2026-12-17T00:00:00Z") });
+  assert.deepEqual(out.investors[0].buys, [["AAPL", "add", 0.7273, 0.3333], ["BRK.B", "new", 0.0909, null]]);
+  assert.deepEqual(out.investors[0].sells, [["ACME", "sold", 0.31, null]]);
+  assert.deepEqual(out.investors[0].top.map((x) => x[0]), ["AAPL", "KO", "BRK.B"]);
+  assert.deepEqual(out.by.KO, [[0, 0.1818, "same", null]]);
+  // The filing list: 13F-HR reports only, one per quarter, newest first; the information table's file.
+  const sub = { filings: { recent: { form: ["13F-HR", "4", "13F-HR/A", "13F-HR", "13F-HR"], accessionNumber: ["a3", "x", "a2x", "a2", "a1"], filingDate: ["2026-11-14", "2026-11-01", "2026-09-01", "2026-08-14", "2026-05-15"], reportDate: ["2026-09-30", "", "2026-06-30", "2026-06-30", "2026-03-31"] } } };
+  assert.deepEqual(m.latestReports(sub).map((r) => r.accession), ["a3", "a2"]);
+  assert.equal(m.infoTableName({ directory: { item: [{ name: "primary_doc.xml", size: "4000" }, { name: "46994.xml", size: "90000" }, { name: "0001067983-26-000040-index.html" }] } }), "46994.xml");
+  assert.equal(m.infoTableName({ directory: { item: [{ name: "primary_doc.xml" }, { name: "form13fInfoTable.xml" }, { name: "other.xml", size: "999999" }] } }), "form13fInfoTable.xml");
+});
+
+test("Insider data sets: found from the SEC's page, the period ends with the newest set", async () => {
+  const m = await import("../scripts/insider.mjs");
+  const html = `<a href="/files/structureddata/data/insider-transactions-data-sets/2026q3_form345.zip">2026 Q3</a>
+    <a href='https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/2026q2_form345.zip'>2026 Q2</a>
+    <a href="/files/insider_transactions_readme.pdf">Readme</a><a href="/files/structureddata/data/insider-transactions-data-sets/2026q3_form345.zip">again</a>`;
+  assert.deepEqual(m.dataSetLinks(html), {
+    "2026q3": "https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/2026q3_form345.zip",
+    "2026q2": "https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/2026q2_form345.zip",
+  });
+  assert.deepEqual([m.quarterEnd("2026q3"), m.quarterEnd("2026q4"), m.quarterEnd("2025q1")], ["2026-09-30", "2026-12-31", "2025-03-31"]);
+  assert.deepEqual(m.pageLinks(`<a href="/x/cnsfails202611b.zip">b</a><a href="cnsfails202611a.zip">a</a>`, /cnsfails\d{6}[ab]\.zip$/i, "https://www.sec.gov/data/"), ["https://www.sec.gov/x/cnsfails202611b.zip", "https://www.sec.gov/data/cnsfails202611a.zip"]);
+});
+
+test("Fresh insider purchases: Form 4 filings of the daily index, officers' and directors' open-market buys", async () => {
+  const m = await import("../scripts/form4.mjs");
+  assert.equal(m.masterIndexUrl("2026-12-16"), "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR4/master.20261216.idx");
+  assert.equal(m.masterIndexUrl("2026-03-02"), "https://www.sec.gov/Archives/edgar/daily-index/2026/QTR1/master.20260302.idx");
+  const idx = `Description:           Master Index of EDGAR Dissemination Feed
+Last Data Received:    December 16, 2026
+
+CIK|Company Name|Form Type|Date Filed|Filename
+--------------------------------------------------------------------------------
+320193|APPLE INC|4|20261216|edgar/data/320193/0000320193-26-000100.txt
+1214156|COOK TIMOTHY D|4|20261216|edgar/data/1214156/0000320193-26-000100.txt
+320193|APPLE INC|8-K|20261216|edgar/data/320193/0000320193-26-000101.txt
+999999|SOME FUND LP|4|20261216|edgar/data/999999/0000999999-26-000001.txt
+320193|APPLE INC|4/A|20261216|edgar/data/320193/0000320193-26-000102.txt`;
+  const filings = m.form4Filings(idx);
+  assert.deepEqual(filings.map((f) => [f.accession, [...f.ciks]]), [["0000320193-26-000100", [320193, 1214156]], ["0000999999-26-000001", [999999]]]);
+  const form4 = (code, rel, rows) => `<SEC-DOCUMENT>0000320193-26-000100.txt : 20261216
+<TYPE>4
+<XML>
+<?xml version="1.0"?>
+<ownershipDocument>
+  <schemaVersion>X0508</schemaVersion>
+  <documentType>4</documentType>
+  <periodOfReport>2026-12-14</periodOfReport>
+  <issuer><issuerCik>0000320193</issuerCik><issuerName>Apple Inc.</issuerName><issuerTradingSymbol>aapl</issuerTradingSymbol></issuer>
+  <reportingOwner>
+    <reportingOwnerId><rptOwnerCik>0001214156</rptOwnerCik><rptOwnerName>Doe Jane &amp; Co</rptOwnerName></reportingOwnerId>
+    <reportingOwnerRelationship>${rel}</reportingOwnerRelationship>
+  </reportingOwner>
+  <aff10b5One>0</aff10b5One>
+  <nonDerivativeTable>${rows.map(([d, c, sh, px, ad = "A"]) => `
+    <nonDerivativeTransaction>
+      <securityTitle><value>Common Stock</value></securityTitle>
+      <transactionDate><value>${d}</value></transactionDate>
+      <transactionCoding><transactionFormType>4</transactionFormType><transactionCode>${c}</transactionCode><equitySwapInvolved>0</equitySwapInvolved></transactionCoding>
+      <transactionAmounts>
+        <transactionShares><value>${sh}</value><footnoteId id="F1"/></transactionShares>
+        <transactionPricePerShare>${px == null ? `<footnoteId id="F2"/>` : `<value>${px}</value>`}</transactionPricePerShare>
+        <transactionAcquiredDisposedCode><value>${ad}</value></transactionAcquiredDisposedCode>
+      </transactionAmounts>
+    </nonDerivativeTransaction>`).join("")}
+  </nonDerivativeTable>
+</ownershipDocument>
+</XML>
+</SEC-DOCUMENT>`;
+  const text = form4("P", "<isDirector>1</isDirector><isOfficer>1</isOfficer><officerTitle>Chairman &amp; CEO</officerTitle>", [
+    ["2026-12-12", "P", "1,000", "150.00"], ["2026-12-12", "P", 500, "153.00"], ["2026-12-14", "P", 200, "160"], ["2026-12-14", "S", 900, "161"], ["2026-12-14", "P", 50, null], ["2026-12-15", "M", 10, "1"],
+  ]);
+  assert.deepEqual(m.form4Purchases(text), { cik: 320193, symbol: "AAPL", rows: [
+    { d: "2026-12-12", n: "Doe Jane & Co", r: "ceo", ti: "Chairman & CEO", sh: 1500, px: 151, v: 226500 },
+    { d: "2026-12-14", n: "Doe Jane & Co", r: "ceo", ti: "Chairman & CEO", sh: 200, px: 160, v: 32000 },
+  ] });
+  assert.equal(m.form4Purchases(text.replace("<documentType>4<", "<documentType>4/A<")), null, "amendments are left out");
+  assert.equal(m.form4Purchases("<html>not a form</html>"), null);
+  assert.deepEqual(["Chief Financial Officer", "SVP, CFO", "EVP Sales", "Chief Executive Officer"].map((title) => m.roleOf({ officer: true, title })), ["cfo", "cfo", "officer", "ceo"]);
+  assert.deepEqual([m.roleOf({ director: true }), m.roleOf({ owner10: true }), m.roleOf({})], ["director", "owner10", "other"]);
+  // The days to read: after the newest data set, up to yesterday (New York), filing days not read yet, the newest first.
+  const now = new Date("2026-12-17T15:00:00Z");
+  assert.deepEqual(m.daysToRead({ since: "2026-12-09", days: ["2026-12-15"] }, now), ["2026-12-16", "2026-12-14", "2026-12-11", "2026-12-10"]);
+  assert.equal(m.daysToRead({ since: "2026-03-31" }, now).at(-1), "2026-08-18", "at most 120 days back");
+  assert.equal(m.daysToRead(null, now).at(-1), "2026-11-02", "without a data set: 45 days");
+  // A run: a fake EDGAR (two days; one without an index, one Form 4 by a 10% owner, one purchase too small).
+  const owner = form4("P", "<isTenPercentOwner>1</isTenPercentOwner>", [["2026-12-15", "P", 100000, "20"]]);
+  const small = form4("P", "<isDirector>1</isDirector>", [["2026-12-15", "P", 10, "20"]]);
+  const pages = {
+    [m.masterIndexUrl("2026-12-16")]: idx.replace("999999|SOME FUND LP", "320193|APPLE INC") + "\n320193|APPLE INC|4|20261216|edgar/data/320193/0000320193-26-000103.txt",
+    "https://www.sec.gov/Archives/edgar/data/320193/0000320193-26-000100.txt": text,
+    "https://www.sec.gov/Archives/edgar/data/320193/0000999999-26-000001.txt": owner,
+    "https://www.sec.gov/Archives/edgar/data/320193/0000320193-26-000103.txt": small,
+  };
+  const asked = [];
+  const run = await m.readPurchases({ get: async (url) => { asked.push(url); return pages[url] ?? null; }, days: ["2026-12-16", "2026-12-15"], known: new Map([[320193, ["AAPL"]]]), rps: 1000, log: () => {} });
+  assert.deepEqual(run.days, ["2026-12-16", "2026-12-15"]);
+  assert.deepEqual(run.buys.map((b) => [b.a, b.f, b.t, b.d, b.r, b.v]), [["0000320193-26-000100", "2026-12-16", "AAPL", "2026-12-12", "ceo", 226500], ["0000320193-26-000100", "2026-12-16", "AAPL", "2026-12-14", "ceo", 32000]]);
+  assert.equal(asked.length, 5, "the index of two days and three filings");
+  // Merged into the state: the newest filings first; what the newest data set covers is dropped.
+  const state = m.mergeBuys({ since: "2026-11-30", days: ["2026-12-01", "2026-11-20"], buys: [{ a: "x", f: "2026-12-01", t: "KO", d: "2026-11-28", v: 50000 }, { a: "y", f: "2026-11-20", t: "KO", d: "2026-11-19", v: 90000 }] }, run, { now });
+  assert.deepEqual(state.days, ["2026-12-16", "2026-12-15", "2026-12-01"]);
+  assert.deepEqual(state.buys.map((b) => `${b.t} ${b.d} ${b.v}`), ["AAPL 2026-12-12 226500", "AAPL 2026-12-14 32000", "KO 2026-11-28 50000"]);
+  assert.equal(m.mergeBuys(state, run, { now }).buys.length, 3, "read twice, kept once");
+  assert.deepEqual(m.freshFor(state.buys, "AAPL", "2026-12-15").map((r) => [r.date, r.role, r.code, r.value]), [["2026-12-14", "ceo", "P", 32000], ["2026-12-12", "ceo", "P", 226500]]);
+  assert.deepEqual(m.freshFor(state.buys, "AAPL", "2026-12-16"), []);
+});
+
 test("US calendar: shortened sessions (13:00) after Thanksgiving, on 24 December and 3 July", async () => {
   const c = await import("../scripts/us-calendar.mjs");
   const list = (y) => { const out = []; for (let d = `${y}-01-01`; d <= `${y}-12-31`; d = c.addDays(d, 1)) if (c.earlyClose(d)) out.push(`${d.slice(5)} ${c.earlyClose(d)}`); return out; };

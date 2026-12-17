@@ -5,7 +5,8 @@
 // 3) For every company downloads the official XBRL financial data from SEC EDGAR (10-K, 10-Q, 20-F, 40-F),
 //    quotes and market caps (Nasdaq screener), exchange rates (ECB) and material 8-K events,
 //    and writes it in the template format: data/companies/<TICKER>.json
-// 4) Adds monthly price histories (parallel phase) and 12-month insider transactions (SEC Form 4 data sets).
+// 4) Adds monthly price histories (parallel phase), 12-month insider transactions (SEC Form 4 data sets, and the
+//    purchases filed since from the Form 4 filings) and well-known investors' holdings (13F reports).
 // 5) Computes sector benchmarks, runs the analysis engine and writes data/index.json, data/news.json
 //    and data/benchmarks.json.
 //
@@ -35,7 +36,11 @@ import { toColumns, LIVE_FIELDS, roundLive } from "../assets/js/columns.js";
 import { createHash } from "node:crypto";
 import { dayQuotesFor, recordSession, recordAfterHours, lastSession, keptAfterHours, afterHoursQuote, quotesTime } from "./day-quotes.mjs";
 import { parseNasdaqListed, parseOtherListed, parseEtfs } from "./listings.mjs";
-import { insiderActivity } from "./insider.mjs";
+import { insiderActivity, pageLinks } from "./insider.mjs";
+import { daysToRead as filingDaysToRead, readPurchases, mergeBuys, freshFor } from "./form4.mjs";
+import { investorHoldings, failsNames } from "./investors.mjs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { updateLogos, logoSet } from "./logos.mjs";
 import { currentFilings, FINANCIAL_FORMS } from "./current-filings.mjs";
 import { analyze, computeBenchmarks, scoreHistory, ENGINE_VERSION, ENGINE_SERIES, DIMENSIONS, dividendProfile } from "../assets/js/scoring.js";
@@ -635,6 +640,7 @@ async function updateCompanies() {
   console.log(`  screener: ${screener.size} quotes; exchange rates: ${Object.keys(fx).length}`);
   // Exchange rates for the pages too (e.g. a portfolio screenshot that shows values in forints or euros).
   if (Object.keys(fx).length > 1) writeFileSync(join(DATA, "fx.json"), JSON.stringify({ generated: new Date().toISOString(), usdPer: Object.fromEntries(Object.entries(fx).map(([c, v]) => [c, +v.toPrecision(6)])) }) + "\n");
+  const all = list;
   if (onlyTickers) list = list.filter((x) => onlyTickers.has(x.ticker));
   list = list.slice(0, limit);
 
@@ -668,7 +674,9 @@ async function updateCompanies() {
     console.log(`  removed ${removed} delisted or non-share securities`);
   }
   const tickers = list.map((x) => x.ticker);
-  if (!skipInsiders) await updateInsiders(tickers);
+  const insidersTo = skipInsiders ? null : await updateInsiders(tickers);
+  await updateInsiderBuys(all, ciks, insidersTo).catch((e) => console.warn(`insider purchases: ${e.message}`));
+  if (!skipInsiders) await updateInvestors(all, ciks).catch((e) => console.warn(`13F: ${e.message}`));
   const withPrices = skipPrices ? 0 : await updatePriceHistories(tickers);
   console.log(`Done: ${ok} with financials, ${noData} without data, ${failed} errors, ${gapFilled} filled from filings missing in companyfacts, ${withPrices} price histories updated.`);
 }
@@ -718,8 +726,8 @@ async function updateEtfs() {
 
 // Phase 2: insider transactions for every company from the SEC Form 4 data sets.
 async function updateInsiders(tickers) {
-  const activity = await insiderActivity({ userAgent: UA });
-  if (!activity.size) { console.log("  insider data unavailable; previous data kept"); return; }
+  const { activity, end } = await insiderActivity({ userAgent: UA });
+  if (!activity.size) { console.log("  insider data unavailable; previous data kept"); return null; }
   let n = 0;
   for (const t of tickers) {
     const f = join(COMPANIES, `${t}.json`);
@@ -730,7 +738,84 @@ async function updateInsiders(tickers) {
     if (!c.insiders.none) n++;
     writeFileSync(f, JSON.stringify(c) + "\n");
   }
-  console.log(`  insider transactions: ${n} companies with open-market trades`);
+  console.log(`  insider transactions: ${n} companies with open-market trades (filed up to ${end})`);
+  return end;
+}
+
+// Phase 2b: fresh insider purchases, from the Form 4 filings after the newest quarterly data set
+// (data/insider-buys.json, and insiders.fresh in the companies' files). end: that data set's last day, when read.
+const INSIDER_BUYS = join(DATA, "insider-buys.json");
+async function updateInsiderBuys(all, ciks, end) {
+  const old = existsSync(INSIDER_BUYS) ? readJson(INSIDER_BUYS) : null;
+  const state = { ...(old || {}), since: end || old?.since || null };
+  // Issuer CIK -> its tickers on the site (several share classes file under one CIK).
+  const known = new Map();
+  for (const x of all) {
+    const sec = ciks.get(x.ticker.replace(".", "-")) || ciks.get(x.ticker);
+    if (sec) known.set(Number(sec.cik), [...(known.get(Number(sec.cik)) || []), x.ticker]);
+  }
+  const days = filingDaysToRead(state);
+  const fresh = days.length ? await readPurchases({ get, days, known }) : { buys: [], days: [] };
+  const merged = mergeBuys(state, fresh, { since: state.since });
+  writeFileSync(INSIDER_BUYS, JSON.stringify(merged) + "\n");
+  // The companies' files: their purchases after their quarterly data; removed where none are left.
+  let n = 0;
+  for (const t of new Set([...merged.buys, ...(old?.buys || [])].map((b) => b.t))) {
+    const f = join(COMPANIES, `${t}.json`);
+    if (!existsSync(f)) continue;
+    const c = readJson(f);
+    const rows = freshFor(merged.buys, t, c.insiders?.to || "");
+    if (!rows.length && !c.insiders?.fresh) continue;
+    c.insiders = { ...(c.insiders || {}), fresh: rows.length ? rows : undefined };
+    if (rows.length) n++;
+    writeFileSync(f, JSON.stringify(c) + "\n");
+  }
+  console.log(`  insider purchases filed after ${merged.since || "–"}: ${merged.buys.length} (${merged.days.length} filing days read), ${n} companies`);
+}
+
+// The texts of the SEC's newest fails-to-deliver lists (ZIP files): which ticker a CUSIP is, for the 13F holdings.
+async function recentFails(n = 6) {
+  const work = join(tmpdir(), "tsx-fails");
+  mkdirSync(work, { recursive: true });
+  let urls = [];
+  try {
+    urls = pageLinks(await get("https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data", "text"), /cnsfails\d{6}[ab]\.zip$/i).sort().reverse();
+  } catch (e) {
+    console.warn(`  fails-to-deliver page: ${e.message}`);
+  }
+  if (!urls.length) urls = failsNames(new Date(), 4).map((x) => `https://www.sec.gov/files/data/fails-deliver-data/${x}.zip`);
+  const out = [];
+  for (const url of urls) {
+    if (out.length >= n) break;
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(120000) });
+      await sleep(150);
+      if (!res.ok) continue;
+      const zip = join(work, url.split("/").pop());
+      writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+      out.push(execFileSync("unzip", ["-p", zip], { maxBuffer: 512 * 1024 * 1024 }).toString("latin1"));
+    } catch (e) {
+      console.warn(`  fails-to-deliver ${url}: ${e.message}`);
+    }
+  }
+  console.log(`  fails-to-deliver lists read: ${out.length}`);
+  return out;
+}
+
+// Phase 2c: well-known investors' holdings from their quarterly 13F reports (data/investors.json); with the insider
+// data sets, on Mondays and manual runs.
+async function updateInvestors(all, ciks) {
+  const companies = [];
+  for (const x of all) {
+    companies.push({ t: x.ticker, n: x.name });
+    const sec = ciks.get(x.ticker.replace(".", "-")) || ciks.get(x.ticker);
+    if (sec?.name) companies.push({ t: x.ticker, n: sec.name });
+  }
+  const fails = await recentFails();
+  const out = await investorHoldings({ get: async (url, type) => { const r = await get(url, type); await sleep(110); return r; }, companies, fails });
+  if (!out) { console.log("  13F: no report read; previous data kept"); return; }
+  writeFileSync(join(DATA, "investors.json"), JSON.stringify(out) + "\n");
+  console.log(`data/investors.json: ${out.investors.length} investors, ${Object.keys(out.by).length} companies`);
 }
 
 // Phase 3: monthly price histories, largest companies first, several requests in parallel. Every listed company
