@@ -179,9 +179,9 @@ export function infoTableName(index) {
 // data/investors.json: the investors (id, name, person, period, filed, total, count) and, per ticker, who holds it:
 // by[t] = [[investor index, weight, kind, pct]] (pct: the change of the share count for "add" and "cut").
 export function buildInvestors(results, { now = new Date() } = {}) {
-  const investors = [], by = {};
+  const investors = [], by = {}, from = currentFrom(results);
   for (const r of results) {
-    if (!r?.compare) continue;
+    if (!r?.compare || r.period < from) continue;
     const i = investors.length;
     const pos = r.compare.positions;
     investors.push({
@@ -196,6 +196,18 @@ export function buildInvestors(results, { now = new Date() } = {}) {
   return { generated: now.toISOString(), investors, by };
 }
 const round4 = (x) => Math.round(x * 10000) / 10000;
+
+// The oldest quarter still shown: the one before the newest report. A manager whose newest report is older stopped
+// filing, or files under another name, and its holdings would read as current.
+export const currentFrom = (results) => quarterBefore(results.filter((r) => r?.compare).map((r) => r.period).sort().at(-1)) || "";
+
+// The 13F filings of a manager after a day, newest first ("13F-NT 2026-11-14"): an amendment, or a notice that
+// another manager reports its holdings.
+export function filedAfter(sub, day, n = 3) {
+  const r = sub?.filings?.recent;
+  if (!r?.form) return [];
+  return r.form.map((f, i) => [f, r.filingDate?.[i]]).filter(([f, d]) => /^13F/.test(f) && d > day).slice(0, n).map(([f, d]) => `${f} ${d}`);
+}
 
 // Downloads the reports and builds data/investors.json. get(url, type): the caller's fetch (null on 404);
 // companies: [{ t, n }]; fails: texts of fails-to-deliver lists. Returns null when no report could be read.
@@ -220,11 +232,14 @@ export async function investorHoldings({ get, companies, fails = [], log = conso
       if (!tables[0]?.by.size) { log(`  13F ${inv.id}: information table not read`); continue; }
       const compare = compareQuarters(tables[0], tables[1], tickerOf);
       const unmatched = [...tables[0].by].filter(([c, p]) => !tickerOf(c, p.name)).reduce((s, [, p]) => s + p.value, 0);
-      log(`  13F ${inv.id}: ${reports[0].period}, ${compare.count} holdings matched (${Math.round((1 - unmatched / tables[0].total) * 100)}% of the value)`);
+      const later = filedAfter(sub, reports[0].filed);
+      log(`  13F ${inv.id}: ${reports[0].period}, ${compare.count} holdings matched (${Math.round((1 - unmatched / tables[0].total) * 100)}% of the value)${later.length ? `; filed later: ${later.join(", ")}` : ""}`);
       results.push({ ...inv, period: reports[0].period, filed: reports[0].filed, compare });
     } catch (e) {
       log(`  13F ${inv.id}: ${e.message}`);
     }
   }
+  const from = currentFrom(results);
+  for (const r of results) if (r.period < from) log(`  13F ${r.id}: left out, its newest report (${r.period}) is older than ${from}`);
   return results.length ? buildInvestors(results) : null;
 }

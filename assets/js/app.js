@@ -1905,14 +1905,16 @@ async function fillInvestors(ticker) {
   const box = document.getElementById("inv-box");
   const held = d?.by?.[ticker];
   if (!box || !held?.length) return;
+  const latest = invLatest(d);
   box.innerHTML = `<h2 class="section-title">${esc(t("ui.invTitle"))}</h2>
     <div class="glass pad inv-list">${held.map(([i, w, kind, pct]) => {
       const inv = d.investors[i], ch = invChange(kind, pct);
-      return `<div class="inv-row"><span class="inv-who"><b>${esc(inv.person)}</b> <span class="muted">· ${esc(inv.name)}</span></span>
+      // A report of the quarter before (not filed yet for the newest one) shows its own date.
+      return `<div class="inv-row"><span class="inv-who"><b>${esc(inv.person)}</b> <span class="muted">· ${esc(inv.name)}${inv.period !== latest ? ` · ${esc(date(inv.period))}` : ""}</span></span>
         <span class="inv-w small muted">${kind === "sold" ? "" : esc(t("ui.invWeight", { w: fmt(w, "pct") }))}</span>
         <span class="inv-ch">${ch ? `<span class="pill tone-${INV_TONE[kind] || "none"}"><span class="dot"></span>${esc(ch)}</span>` : ""}</span></div>`;
     }).join("")}
-    <p class="small muted inv-note">${esc(t("ui.invNote", { d: date(invLatest(d)) }))}</p></div>`;
+    <p class="small muted inv-note">${esc(t("ui.invNote", { d: date(latest) }))}</p></div>`;
 }
 // News page: each investor's quarter, the largest buys and sells.
 function investorsNewsView(d) {

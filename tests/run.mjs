@@ -1559,9 +1559,21 @@ test("13F: positions in shares by CUSIP, tickers, and what changed from the quar
   assert.deepEqual(out.investors[0].sells, [["ACME", "sold", 0.31, null]]);
   assert.deepEqual(out.investors[0].top.map((x) => x[0]), ["AAPL", "KO", "BRK.B"]);
   assert.deepEqual(out.by.KO, [[0, 0.1818, "same", null]]);
+  // A manager whose newest report is more than a quarter older than the newest one is left out.
+  const mixed = m.buildInvestors([
+    { id: "old", name: "Old", person: "O", period: "2026-03-31", filed: "2026-05-15", compare: c },
+    { id: "late", name: "Late", person: "L", period: "2026-06-30", filed: "2026-08-14", compare: c },
+    { id: "x", name: "X Capital", person: "X", period: "2026-09-30", filed: "2026-11-14", compare: c },
+  ]);
+  assert.deepEqual(mixed.investors.map((x) => x.id), ["late", "x"]);
+  assert.deepEqual(mixed.by.KO.map((x) => x[0]), [0, 1], "the indexes follow the investors kept");
+  assert.equal(m.currentFrom([{ period: "2026-09-30", compare: c }, { period: "2023-12-31", compare: c }]), "2026-06-30");
+  assert.equal(m.currentFrom([]), "");
   // The filing list: 13F-HR reports only, one per quarter, newest first; the information table's file.
   const sub = { filings: { recent: { form: ["13F-HR", "4", "13F-HR/A", "13F-HR", "13F-HR"], accessionNumber: ["a3", "x", "a2x", "a2", "a1"], filingDate: ["2026-11-14", "2026-11-01", "2026-09-01", "2026-08-14", "2026-05-15"], reportDate: ["2026-09-30", "", "2026-06-30", "2026-06-30", "2026-03-31"] } } };
   assert.deepEqual(m.latestReports(sub).map((r) => r.accession), ["a3", "a2"]);
+  assert.deepEqual(m.filedAfter(sub, "2026-08-14"), ["13F-HR 2026-11-14", "13F-HR/A 2026-09-01"]);
+  assert.deepEqual(m.filedAfter(sub, "2026-11-14"), []);
   assert.deepEqual([m.quarterBefore("2026-11-14"), m.quarterBefore("2026-02-14"), m.quarterBefore("2026-04-01"), m.quarterBefore("")], ["2026-09-30", "2025-12-31", "2026-03-31", null]);
   const noDates = { filings: { recent: { ...sub.filings.recent, reportDate: ["", "", "", "", ""] } } };
   assert.deepEqual(m.latestReports(noDates).map((r) => [r.accession, r.period]), [["a3", "2026-09-30"], ["a2", "2026-06-30"]], "periods from the filing dates");
