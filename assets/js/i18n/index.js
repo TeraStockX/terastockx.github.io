@@ -117,7 +117,12 @@ function nf(opts) {
 
 export function money(v, currency = "USD") {
   if (!isNum(v)) return "–";
-  return nf({ style: "currency", currency, notation: "compact", maximumFractionDigits: Math.abs(v) >= 1e9 ? 1 : 0 }).format(v);
+  const opts = { style: "currency", currency, notation: "compact" };
+  if (Math.abs(v) >= 1e9) return nf({ ...opts, maximumFractionDigits: 1 }).format(v);
+  // One digit before the unit gets a decimal ("1.7M", not "2M"); the units differ by language (thousand, 万, lakh).
+  const whole = nf({ ...opts, maximumFractionDigits: 0 });
+  const digits = whole.formatToParts(v).filter((p) => p.type === "integer").reduce((n, p) => n + p.value.length, 0);
+  return digits === 1 ? nf({ ...opts, maximumFractionDigits: 1 }).format(v) : whole.format(v);
 }
 
 // In right-to-left languages a number with its sign and unit ("+17.1%", "9.9×") is kept left-to-right

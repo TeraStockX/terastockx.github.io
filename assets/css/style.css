@@ -441,6 +441,17 @@ table.list.pulse.compact td { padding-top: 7px; padding-bottom: 7px; }
 /* ---------- Insider table ---------- */
 table.insider td, table.insider th { text-align: left; }
 table.insider td.num, table.insider th:nth-child(n+4) { text-align: right; }
+/* Phones: a trade in two lines (who and the value; the date and buy or sell), without the shares and price. */
+@media (max-width: 640px) {
+  table.insider, table.insider tbody { display: block; }
+  table.insider thead, table.insider td.col-md { display: none; }
+  table.insider tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  table.insider td { display: block; padding: 0; border: 0; min-width: 0; white-space: normal; text-align: start; }
+  table.insider td:nth-child(1) { grid-row: 2; grid-column: 1; color: var(--text-3); font-size: 13px; text-align: start; }
+  table.insider td:nth-child(2) { grid-row: 1; grid-column: 1; }
+  table.insider td:nth-child(3) { grid-row: 2; grid-column: 2; text-align: end; }
+  table.insider td:nth-child(6) { grid-row: 1; grid-column: 2; text-align: end; font-weight: 700; }
+}
 
 /* ---------- TeraScore Changes ---------- */
 .trend-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }

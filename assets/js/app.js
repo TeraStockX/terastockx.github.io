@@ -1851,7 +1851,7 @@ function dividendView(c, a) {
 
 // ---------- Insider transactions ----------
 
-const INS_HEAD = () => `<thead><tr><th>${esc(t("ui.insiderDate"))}</th><th>${esc(t("ui.insiderName"))}</th><th>${esc(t("ui.insiderType"))}</th><th>${esc(t("ui.insiderShares"))}</th><th>${esc(t("ui.price"))}</th><th>${esc(t("ui.insiderValue"))}</th></tr></thead>`;
+const INS_HEAD = () => `<thead><tr><th>${esc(t("ui.insiderDate"))}</th><th>${esc(t("ui.insiderName"))}</th><th>${esc(t("ui.insiderType"))}</th><th class="col-md">${esc(t("ui.insiderShares"))}</th><th class="col-md">${esc(t("ui.price"))}</th><th>${esc(t("ui.insiderValue"))}</th></tr></thead>`;
 const ROLE_KEY = { ceo: "ui.roleCeo", cfo: "ui.roleCfo", officer: "ui.roleOfficer", director: "ui.roleDirector" };
 const roleName = (r) => (ROLE_KEY[r] ? t(ROLE_KEY[r]) : "");
 function insiderView(c) {
@@ -1867,7 +1867,7 @@ function insiderView(c) {
   const row = (r) => `<tr>
     <td>${esc(date(r.date))}</td><td>${esc(r.name)}${r.title || r.role ? `<br><span class="small muted">${esc(r.title || roleName(r.role))}</span>` : ""}</td>
     <td><span class="pill tone-${r.code === "P" ? "good" : "serious"}"><span class="dot"></span>${esc(t(r.code === "P" ? "ui.insiderPurchase" : "ui.insiderSale"))}</span>${r.plan ? ` <span class="badge">${esc(t("ui.insiderPlanTag"))}</span>` : ""}</td>
-    <td class="num">${num(r.shares, 0)}</td><td class="num">${fmt(r.price, "usd")}</td><td class="num">${money(r.value)}</td></tr>`;
+    <td class="num col-md">${num(r.shares, 0)}</td><td class="num col-md">${fmt(r.price, "usd")}</td><td class="num">${money(r.value)}</td></tr>`;
   const freshTable = fresh.length ? `<div class="ins-fresh"><div class="score-name">${esc(t("ui.insiderFresh"))}</div>
     <div class="table-wrap"><table class="cmp insider">${INS_HEAD()}<tbody>${fresh.map(row).join("")}</tbody></table></div></div>` : "";
   const period = ins.from && ins.to ? { from: date(ins.from), to: date(ins.to) } : null;
