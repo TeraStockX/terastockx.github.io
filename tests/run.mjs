@@ -1813,3 +1813,35 @@ test("Rebalancing: what to buy or sell for target weights; only buying; whole sh
   const part = rebalancePlan(pos, { A: 0.5, B: 0.3, C: 0.1 });
   assert.ok(Math.abs(part.sumTargets - 0.9) < 1e-9 && part.left >= 900);
 });
+
+test("A source that stops answering: after so many misses in a row its requests fail at once, one tries again after the pause", async () => {
+  const { silenceGuard } = await import("../scripts/market.mjs");
+  const clock = { t: 0 }, logs = [];
+  const guard = silenceGuard({ name: "X", misses: 3, pauseMs: 60000, now: () => clock.t, log: (m) => logs.push(m) });
+  let asked = 0;
+  const silent = () => { asked++; return Promise.reject(new Error("timeout")); };
+  const answers = () => { asked++; return Promise.resolve("ok"); };
+  // Misses with an answer in between: never paused.
+  await assert.rejects(guard(silent)); await assert.rejects(guard(silent));
+  assert.equal(await guard(answers), "ok");
+  await assert.rejects(guard(silent)); await assert.rejects(guard(silent));
+  assert.equal(await guard(answers), "ok");
+  assert.equal(asked, 6);
+  // Three in a row: the next requests are not sent until the pause is over.
+  for (let i = 0; i < 3; i++) await assert.rejects(guard(silent));
+  await assert.rejects(guard(answers), /X is not answering/);
+  clock.t = 59999;
+  await assert.rejects(guard(answers), /X is not answering/);
+  assert.equal(asked, 9);
+  // After the pause one request tries again; still silent: paused again, the request right after it is not sent.
+  clock.t = 60000;
+  await assert.rejects(guard(silent), /timeout/);
+  await assert.rejects(guard(answers), /X is not answering/);
+  assert.equal(asked, 10);
+  // It answers again: back to normal.
+  clock.t = 120000;
+  assert.equal(await guard(answers), "ok");
+  assert.equal(await guard(answers), "ok");
+  assert.equal(asked, 12);
+  assert.deepEqual(logs, ["  X: 3 requests in a row without an answer; asked again every 1 minutes", "  X answers again"]);
+});

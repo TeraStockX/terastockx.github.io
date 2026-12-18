@@ -8,10 +8,40 @@ const BROWSER_HEADERS = {
   "Accept-Language": "en-US,en;q=0.9",
 };
 
+// A source that stops answering is left alone for a while: after `misses` requests in a row without an answer
+// (time-out, network error) its requests fail at once, and one request every `pauseMs` tries again. Any answer,
+// an error status too, counts as an answer. Nasdaq stopped answering for hours on 17 December 2026: without this
+// the daily run waited on time-outs for about two and a half hours, close to its time limit.
+export function silenceGuard({ name = "source", misses = 20, pauseMs = 10 * 60000, now = Date.now, log = console.warn } = {}) {
+  let n = 0, pausedAt = 0;
+  return async (request) => {
+    if (n >= misses) {
+      if (now() - pausedAt < pauseMs) throw new Error(`${name} is not answering`);
+      pausedAt = now(); // this request tries again; the others wait for the next pause
+    }
+    try {
+      const r = await request();
+      if (n >= misses) log(`  ${name} answers again`);
+      n = 0;
+      return r;
+    } catch (e) {
+      if (++n === misses) { pausedAt = now(); log(`  ${name}: ${misses} requests in a row without an answer; asked again every ${pauseMs / 60000} minutes`); }
+      throw e;
+    }
+  };
+}
+const nasdaqGuard = silenceGuard({ name: "Nasdaq" });
+// A Nasdaq request with its body (an answer that stops halfway is no answer): { ok, status, json() }.
+const nasdaqFetch = (url, timeout) => nasdaqGuard(async () => {
+  const r = await fetch(url, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(timeout) });
+  const body = await r.text();
+  return { ok: r.ok, status: r.status, json: async () => JSON.parse(body) };
+});
+
 // JSON from a public web API with browser-like headers; null when unavailable.
 export async function browserJson(url, timeout = 25000) {
   try {
-    const r = await fetch(url, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(timeout) });
+    const r = await (url.startsWith("https://api.nasdaq.com/") ? nasdaqFetch(url, timeout) : fetch(url, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(timeout) }));
     return r.ok ? await r.json() : null;
   } catch {
     return null;
@@ -29,7 +59,7 @@ export async function nasdaqScreener(exchanges = ["nasdaq", "nyse", "amex"]) {
   const map = new Map();
   for (const ex of exchanges) {
     try {
-      const r = await fetch(`https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true&exchange=${ex}`, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(30000) });
+      const r = await nasdaqFetch(`https://api.nasdaq.com/api/screener/stocks?tableonly=true&download=true&exchange=${ex}`, 30000);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const j = await r.json();
       for (const row of j?.data?.rows || []) {
@@ -51,7 +81,7 @@ export async function nasdaqScreener(exchanges = ["nasdaq", "nyse", "amex"]) {
 export async function nasdaqEtfScreener() {
   const map = new Map();
   try {
-    const r = await fetch("https://api.nasdaq.com/api/screener/etf?tableonly=true&download=true", { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(60000) });
+    const r = await nasdaqFetch("https://api.nasdaq.com/api/screener/etf?tableonly=true&download=true", 60000);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
     for (const row of j?.data?.data?.rows || j?.data?.rows || []) {
@@ -68,7 +98,7 @@ export async function nasdaqEtfScreener() {
 // The yield is only published for some funds (mostly Nasdaq-listed ones); missing values stay null.
 export async function etfSummary(symbol) {
   try {
-    const r = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(symbol)}/summary?assetclass=etf`, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(20000) });
+    const r = await nasdaqFetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(symbol)}/summary?assetclass=etf`, 20000);
     if (!r.ok) return null;
     const d = (await r.json())?.data?.summaryData;
     if (!d) return null;
@@ -91,7 +121,7 @@ const isoDay = (s) => { const m = String(s || "").match(/([A-Z][a-z]{2})[a-z]*\.
 // or "closed"; and the previous trading day.
 export async function marketSession() {
   try {
-    const r = await fetch("https://api.nasdaq.com/api/market-info", { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(20000) });
+    const r = await nasdaqFetch("https://api.nasdaq.com/api/market-info", 20000);
     const d = (await r.json())?.data;
     if (!d) return null;
     const st = `${d.mrktStatus || ""} ${d.marketIndicator || ""}`.toUpperCase();
@@ -114,7 +144,7 @@ export async function extendedQuotes(symbols, { parallel = 4 } = {}) {
       const batch = batches[next++];
       const q = batch.map((x) => `symbol=${encodeURIComponent(x.t.toLowerCase())}%7c${x.etf ? "etf" : "stocks"}`).join("&");
       try {
-        const r = await fetch(`https://api.nasdaq.com/api/quote/watchlist?${q}`, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(20000) });
+        const r = await nasdaqFetch(`https://api.nasdaq.com/api/quote/watchlist?${q}`, 20000);
         for (const x of (await r.json())?.data || []) {
           const price = num(x.lastSalePrice), changePct = num(x.percentageChange), change = num(x.netChange);
           if (x.symbol && Number.isFinite(price) && price > 0) out.set(String(x.symbol).toUpperCase(), { price, changePct, change, status: x.marketStatus || null, at: x.lastTradeTimestampDateTime || null });
@@ -157,7 +187,7 @@ async function nasdaqDailyRows(ticker, from, to = new Date()) {
   let answered = false;
   for (const v of variants) {
     try {
-      const r = await fetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(v)}/historical?assetclass=stocks&fromdate=${d(from)}&todate=${d(to)}&limit=9999`, { headers: BROWSER_HEADERS, signal: AbortSignal.timeout(20000) });
+      const r = await nasdaqFetch(`https://api.nasdaq.com/api/quote/${encodeURIComponent(v)}/historical?assetclass=stocks&fromdate=${d(from)}&todate=${d(to)}&limit=9999`, 20000);
       if (!r.ok) continue;
       const rows = (await r.json())?.data?.tradesTable?.rows || [];
       answered = true;
