@@ -1676,6 +1676,14 @@ CIK|Company Name|Form Type|Date Filed|Filename
   assert.equal(m.mergeBuys(state, run, { now }).buys.length, 3, "read twice, kept once");
   assert.deepEqual(m.freshFor(state.buys, "AAPL", "2026-12-15").map((r) => [r.date, r.role, r.code, r.value]), [["2026-12-14", "ceo", "P", 32000], ["2026-12-12", "ceo", "P", 226500]]);
   assert.deepEqual(m.freshFor(state.buys, "AAPL", "2026-12-16"), []);
+  // Purchases that cannot be right are left out: a price far above the stock's own, a trade over a year before the filing.
+  const odd = [
+    { t: "SHMD", f: "2026-11-25", d: "2006-11-25", px: 1731429 }, { t: "SHMD", f: "2026-11-30", d: "2026-11-25", px: 1.81 },
+    { t: "LOOP", f: "2026-11-30", d: "2026-11-25", px: 195.6683 }, { t: "TRLN", f: "2026-11-30", d: "2026-11-25", px: 0.5908 },
+    { t: "NEW", f: "2026-11-30", d: "2026-11-25", px: 50 }, { t: "LATE", f: "2026-11-30", d: "2025-11-01", px: 20 }, { t: "LATE", f: "2026-11-30", d: "2025-12-15", px: 20 },
+  ];
+  const last = { SHMD: 2.19, LOOP: 0.1428, TRLN: 29.65, LATE: 21 };
+  assert.deepEqual(m.plausibleBuys(odd, (t) => last[t] ?? null).map((b) => `${b.t} ${b.d} ${b.px}`), ["SHMD 2026-11-25 1.81", "TRLN 2026-11-25 0.5908", "NEW 2026-11-25 50", "LATE 2025-12-15 20"]);
 });
 
 test("US calendar: shortened sessions (13:00) after Thanksgiving, on 24 December and 3 July", async () => {

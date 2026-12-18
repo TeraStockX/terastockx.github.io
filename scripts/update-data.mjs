@@ -37,7 +37,7 @@ import { createHash } from "node:crypto";
 import { dayQuotesFor, recordSession, recordAfterHours, lastSession, keptAfterHours, afterHoursQuote, quotesTime } from "./day-quotes.mjs";
 import { parseNasdaqListed, parseOtherListed, parseEtfs } from "./listings.mjs";
 import { insiderActivity, pageLinks } from "./insider.mjs";
-import { daysToRead as filingDaysToRead, readPurchases, mergeBuys, freshFor } from "./form4.mjs";
+import { daysToRead as filingDaysToRead, readPurchases, mergeBuys, freshFor, plausibleBuys } from "./form4.mjs";
 import { investorHoldings, failsNames } from "./investors.mjs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -757,6 +757,15 @@ async function updateInsiderBuys(all, ciks, end) {
   const days = filingDaysToRead(state);
   const fresh = days.length ? await readPurchases({ get, days, known }) : { buys: [], days: [] };
   const merged = mergeBuys(state, fresh, { since: state.since });
+  const prices = new Map();
+  const priceOf = (t) => {
+    if (!prices.has(t)) { let p = null; try { p = readJson(join(COMPANIES, `${t}.json`)).market?.price ?? null; } catch {} prices.set(t, p); }
+    return prices.get(t);
+  };
+  const kept = plausibleBuys(merged.buys, priceOf);
+  const out = merged.buys.filter((b) => !kept.includes(b));
+  if (out.length) console.log(`  insider purchases left out (price far above the stock's, or traded over a year before the filing): ${out.map((b) => `${b.t} ${b.d} ${b.px} (stock ${priceOf(b.t) ?? "–"})`).join(", ")}`);
+  merged.buys = kept;
   writeFileSync(INSIDER_BUYS, JSON.stringify(merged) + "\n");
   // The companies' files: their purchases after their quarterly data; removed where none are left.
   let n = 0;

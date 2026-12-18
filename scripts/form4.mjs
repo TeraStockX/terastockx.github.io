@@ -102,6 +102,19 @@ export function mergeBuys(old, fresh, { since = old?.since ?? null, now = new Da
   return { generated: now.toISOString(), since, days, buys };
 }
 
+// Purchases that cannot be right are left out: a price far above the stock's own (a slip in the filing, such as a
+// missing decimal point, or a price in another currency: SCHMID's CFO "1,731,429" dollars a share for about 1.73,
+// a 103.9 billion purchase), and a trade date more than a year before the filing (the same filing's "2006").
+// price(ticker): the stock's latest price in dollars, null when not known.
+export const MAX_PRICE_RATIO = 10;
+export function plausibleBuys(buys, price) {
+  return buys.filter((b) => {
+    const p = price(b.t);
+    if (Number.isFinite(p) && p > 0 && b.px > p * MAX_PRICE_RATIO) return false;
+    return !(b.d && b.f && b.d < addDays(b.f, -366));
+  });
+}
+
 // Reads the days' Form 4 filings: { buys, days } for mergeBuys. get(url, "text"): the caller's fetch (null on 404);
 // known: Map(issuer CIK -> [tickers]) of the companies on the site (other issuers' filings are not read).
 export async function readPurchases({ get, days, known, budgetMs = 10 * 60000, rps = 8, workers = 4, log = console.log }) {
