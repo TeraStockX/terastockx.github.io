@@ -30,7 +30,7 @@ import { majorEvents, recentFilings } from "./events.mjs";
 import { headlineFor, classifyNews, tidyTitle, isBackReference } from "./news-headline.mjs";
 import { fillMissingFilings } from "./xbrl-instance.mjs";
 import { buildSeo } from "./seo.mjs";
-import { buildPulse, INDEX_ETFS, STORY_CAP, isStoryNews, newsTime, closeDayBefore, closeOn } from "./pulse.mjs";
+import { buildPulse, INDEX_ETFS, STORY_CAP, isStoryNews, newsTime, closeDayBefore, closeOn, pricesTime, historyTime } from "./pulse.mjs";
 import { usDay, nyDate, prevDay, isFilingDay } from "./us-calendar.mjs";
 import { toColumns, LIVE_FIELDS, roundLive } from "../assets/js/columns.js";
 import { createHash } from "node:crypto";
@@ -157,6 +157,10 @@ function eventsWithNews(events, news, old, now = new Date()) {
 
 // Market session of this run's quotes (intraday runs): pre-market, open, after-hours or closed.
 let SESSION = null;
+// When the prices this run gave every company are from: the price source's, or in a full run without them the
+// price histories' last closes. Null when the run left the prices as they were: data/etfs.json carries it to
+// those runs (see buildIndex).
+let PRICES_AT = null;
 // The screener's prices stay at the previous close for most of the day (Nasdaq refreshes them after the
 // session), so the latest trades are read separately, 20 symbols per request: during the session for the
 // companies above about $2 billion (this many, the largest first) and the largest funds; before the open and
@@ -265,6 +269,8 @@ async function updateQuotes(screener = null) {
     n++;
     if (d) fresh++;
   }
+  // At night and at the weekend the prices are the last session's ("Prices:" says when they are from).
+  PRICES_AT = quotesTime(day, session);
   if (etfData) {
     for (const r of etfData.etfs) {
       const q = etfQuotes.get(r.t);
@@ -276,8 +282,7 @@ async function updateQuotes(screener = null) {
       if (session === "post" && x?.session === "post") postNow[r.t] = [x.price, x.changePct, x.at ?? null];
       if (x) { r.xc = x.changePct; r.xp = x.price; r.xs = x.session; } else { delete r.xc; delete r.xp; delete r.xs; }
     }
-    // At night and at the weekend the prices are the last session's ("Prices:" says when they are from).
-    etfData.quotesAt = quotesTime(day, session);
+    etfData.quotesAt = PRICES_AT;
     etfData.session = SESSION ? { session, previousTradeDate: SESSION.previousTradeDate } : null;
     writeFileSync(ef, JSON.stringify(etfData) + "\n");
   }
@@ -576,6 +581,8 @@ async function fetchCompany(item, sec, q = {}, fx = {}) {
   const news = sub && isBig(q.marketCap ?? old?.market?.marketCap) ? await companyNews(sub, old).catch((e) => { console.warn(`  ${item.ticker} news: ${e.message}`); return old?.news; }) : undefined;
   const currency = parsed.currency || "USD";
   const price = q.price ?? (hist ? hist.data.at(-1)[1] : null);
+  // Without the screener's price: the day of the history's last close, which the price is (see updateCompanies).
+  if (!Number.isFinite(q.price) && hist) result.historyDay = hist.daily?.at(-1)?.[0] ?? null;
   const shares = parsed.sharesOutstanding ?? null;
   // Price × shares is only safe for US-dollar filers: ADRs of foreign companies represent a ratio of shares.
   const marketCap = q.marketCap || (currency === "USD" && price && shares ? price * shares : null);
@@ -638,6 +645,9 @@ async function updateCompanies() {
   const screener = await nasdaqScreener();
   const fx = await fxToUsd();
   console.log(`  screener: ${screener.size} quotes; exchange rates: ${Object.keys(fx).length}`);
+  // A full run with the screener's prices: they are from now (during the session) or the last close. Without
+  // them the prices come from the price histories (see buildIndex).
+  if (!onlyTickers && limit === Infinity && screener.size >= list.length / 2) PRICES_AT = pricesTime();
   // Exchange rates for the pages too (e.g. a portfolio screenshot that shows values in forints or euros).
   if (Object.keys(fx).length > 1) writeFileSync(join(DATA, "fx.json"), JSON.stringify({ generated: new Date().toISOString(), usdPer: Object.fromEntries(Object.entries(fx).map(([c, v]) => [c, +v.toPrecision(6)])) }) + "\n");
   const all = list;
@@ -645,6 +655,7 @@ async function updateCompanies() {
   list = list.slice(0, limit);
 
   let ok = 0, noData = 0, failed = 0, gapFilled = 0;
+  const historyDays = [];
   for (const [i, item] of list.entries()) {
     const sec = ciks.get(item.ticker.replace(".", "-")) || ciks.get(item.ticker);
     const q = screener.get(item.ticker) || {};
@@ -659,6 +670,7 @@ async function updateCompanies() {
       }
       const r = await fetchCompany(item, sec, q, fx);
       if (r.ok) ok++; else noData++;
+      if (r.historyDay) historyDays.push(r.historyDay);
       if (r.gapFilled) gapFilled++;
     } catch (e) {
       failed++;
@@ -672,6 +684,12 @@ async function updateCompanies() {
     let removed = 0;
     for (const f of readdirSync(COMPANIES)) if (!keep.has(f)) { unlinkSync(join(COMPANIES, f)); removed++; }
     console.log(`  removed ${removed} delisted or non-share securities`);
+  }
+  // A full run without the screener's prices: the companies' prices are their histories' last closes (taken
+  // before this run updates the histories).
+  if (!onlyTickers && limit === Infinity && !PRICES_AT && historyDays.length) {
+    PRICES_AT = historyTime(historyDays);
+    console.log(`  no prices from the screener: prices are the price histories' last closes (${PRICES_AT})`);
   }
   const tickers = list.map((x) => x.ticker);
   const insidersTo = skipInsiders ? null : await updateInsiders(tickers);
@@ -720,7 +738,7 @@ async function updateEtfs() {
     r.r1y = round(r.r1y, 4); r.er = round(r.er, 5); r.dy = round(r.dy, 5);
     for (const k of Object.keys(r)) if (r[k] === null || r[k] === undefined) delete r[k];
   }
-  writeFileSync(file, JSON.stringify({ generated: new Date().toISOString(), count: rows.length, etfs: rows }) + "\n");
+  writeFileSync(file, JSON.stringify({ generated: new Date().toISOString(), ...(PRICES_AT ? { quotesAt: PRICES_AT } : {}), count: rows.length, etfs: rows }) + "\n");
   console.log(`data/etfs.json: ${rows.length} ETFs (${rows.filter((r) => r.dy).length} with yield, ${rows.filter((r) => r.er !== undefined).length} with expense ratio)`);
 }
 
@@ -1076,7 +1094,10 @@ async function buildIndex({ snapshot = false } = {}) {
   writeSiteLists(index, etfData);
   const session = SESSION ? { session: SESSION.session, previousTradeDate: SESSION.previousTradeDate } : etfData.session || null;
   await storyBases(recentNews, companies, now, session?.session ?? null).catch((e) => console.warn(`top stories: ${e.message}`));
-  const pulse = buildPulse({ rows: companies.map((r) => ({ ...r, o: Array.isArray(r.sc) ? r.sc[0] : null })), etfs: etfData.etfs || [], now, quotesAt: etfData.quotesAt || (quotesOnly ? now.toISOString() : null), news: recentNews, session });
+  // When the prices are from: this run's, else those of the run that set them (carried in etfs.json), else
+  // (data saved before the time was kept) the price histories' last close.
+  const quotesAt = PRICES_AT || etfData.quotesAt || historyTime(all.map((c) => c.prices?.daily?.at(-1)?.[0]));
+  const pulse = buildPulse({ rows: companies.map((r) => ({ ...r, o: Array.isArray(r.sc) ? r.sc[0] : null })), etfs: etfData.etfs || [], now, quotesAt, news: recentNews, session });
   writeFileSync(join(DATA, "pulse.json"), JSON.stringify(pulse) + "\n");
   // Major-events feed: newest first. Critical events and major events of companies above $1 billion
   // are kept for the full 12 months; of the rest only the latest 150.

@@ -392,7 +392,7 @@ export default {
    "ai": "YZ"
   },
   "sinceNews": "haberden bu yana",
-  "sinceNote": "Haberin yanında: hisse fiyatının haberden bu yana değişimi, haberden önceki son kapanış fiyatına göre (seans öncesi ve seans sonrası işlemler dahil). Büyük fiyat hareketinin yanında: günün, seans öncesinin veya seans sonrasının hareketi.", "earlyToday": "Bugün kısaltılmış seans: ABD borsalarında kapanış {t} (New York saatiyle 13:00).", "earlyNext": "{d}: kısaltılmış seans, ABD borsalarında kapanış {t} (New York saatiyle 13:00)."
+  "sinceNote": "Haberin yanında: hisse fiyatının haberden bu yana değişimi, haberden önceki son kapanış fiyatına göre (seans öncesi ve seans sonrası işlemler dahil). Büyük fiyat hareketinin yanında: günün, seans öncesinin veya seans sonrasının hareketi.", "earlyToday": "Bugün kısaltılmış seans: ABD borsalarında kapanış {t} (New York saatiyle 13:00).", "earlyNext": "{d}: kısaltılmış seans, ABD borsalarında kapanış {t} (New York saatiyle 13:00).", "staleShort": "Fiyatlar şu anda güncellenmiyor (son fiyatlar: {d}).", "stale": "Fiyat sağlayıcımız yanıt vermediği için fiyatlar şu anda güncellenmiyor (son fiyatlar: {d}). Haberler ve yeni raporlar gelmeye devam ediyor; sağlayıcı yeniden yanıt verdiğinde fiyatlar ve piyasa özeti otomatik olarak geri gelecek."
  },
  "screens": {
   "top": {

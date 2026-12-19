@@ -61,6 +61,34 @@ export function closeDayBefore(when) {
   while (!isTradingDay(day)) day = dayBefore(day);
   return day;
 }
+
+// ---------- When the prices are from ("Prices:" on the site) ----------
+
+// Prices taken at `now`: from that moment during the regular session (9:30 to the close, New York time),
+// else the last session's closing prices.
+export function pricesTime(now = new Date()) {
+  const ny = nyTime(now), day = ny.slice(0, 10), time = ny.slice(11);
+  if (isTradingDay(day) && time >= "09:30" && time < closeTime(day)) return new Date(now).toISOString();
+  const last = closeDayBefore(now);
+  return nyMoment(last, closeTime(last)).toISOString();
+}
+// Prices taken from the price histories (when no price source answers): the close of the day that most
+// histories end on, from the last day of each ("YYYY-MM-DD"); null without any.
+export function historyTime(lastDays) {
+  const n = new Map();
+  for (const d of lastDays) if (typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)) n.set(d, (n.get(d) || 0) + 1);
+  let best = null;
+  for (const [d, k] of n) if (!best || k > n.get(best) || (k === n.get(best) && d > best)) best = d;
+  return best ? nyMoment(best, closeTime(best)).toISOString() : null;
+}
+// The prices are behind when they are more than an hour older than prices taken now would be: the price
+// source has not answered for a while (the site then says since when the prices have not updated).
+export const STALE_AFTER = 60 * 60000;
+export function pricesStale(quotesAt, now = new Date()) {
+  const at = Date.parse(quotesAt);
+  return Number.isFinite(at) && at < Date.parse(pricesTime(now)) - STALE_AFTER;
+}
+
 // The moment after which news can be behind a move shown as `when`: the close before the move's session ("day",
 // "last"), or the close that the after-hours or pre-market trading follows ("post", "lastPost", "pre").
 export function moveSince(when, now = new Date()) {
@@ -205,5 +233,5 @@ export function buildPulse({ rows, etfs = [], now = new Date(), quotesAt = null,
   const stories = buildStories({ rows, news, session, now });
   // The US market day: a weekend or holiday (the exchanges, EDGAR), the next trading day, when EDGAR takes
   // filings again; the pages say from it why there is no new news.
-  return { generated: now.toISOString(), quotesAt, session: session?.session ?? null, prevDay: session?.previousTradeDate ?? null, day: usDay(now), stories, indices, themes, sectors, gainers, losers, reports, scoreMoves, newListings, headlines: hl.slice(0, 12).map(({ w, ...x }) => x) };
+  return { generated: now.toISOString(), quotesAt, ...(pricesStale(quotesAt, now) ? { quotesStale: true } : {}), session: session?.session ?? null, prevDay: session?.previousTradeDate ?? null, day: usDay(now), stories, indices, themes, sectors, gainers, losers, reports, scoreMoves, newListings, headlines: hl.slice(0, 12).map(({ w, ...x }) => x) };
 }

@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "từ khi có tin",
-  "sinceNote": "Bên cạnh tin tức: biến động giá cổ phiếu từ khi có tin, tính từ giá đóng cửa gần nhất trước tin (bao gồm giao dịch trước phiên và sau giờ). Bên cạnh biến động giá lớn: biến động trong ngày, trước phiên hoặc sau giờ.", "earlyToday": "Hôm nay phiên giao dịch rút ngắn: các sàn chứng khoán Mỹ đóng cửa lúc {t} (13:00 giờ New York).", "earlyNext": "{d}: phiên giao dịch rút ngắn, các sàn chứng khoán Mỹ đóng cửa lúc {t} (13:00 giờ New York)."
+  "sinceNote": "Bên cạnh tin tức: biến động giá cổ phiếu từ khi có tin, tính từ giá đóng cửa gần nhất trước tin (bao gồm giao dịch trước phiên và sau giờ). Bên cạnh biến động giá lớn: biến động trong ngày, trước phiên hoặc sau giờ.", "earlyToday": "Hôm nay phiên giao dịch rút ngắn: các sàn chứng khoán Mỹ đóng cửa lúc {t} (13:00 giờ New York).", "earlyNext": "{d}: phiên giao dịch rút ngắn, các sàn chứng khoán Mỹ đóng cửa lúc {t} (13:00 giờ New York).", "staleShort": "Giá hiện không được cập nhật (giá gần nhất: {d}).", "stale": "Giá hiện không được cập nhật vì nhà cung cấp giá của chúng tôi không phản hồi (giá gần nhất: {d}). Tin tức và báo cáo mới vẫn tiếp tục được cập nhật; giá và tóm tắt thị trường sẽ tự động trở lại ngay khi nhà cung cấp phản hồi."
  },
  "screens": {
   "top": {

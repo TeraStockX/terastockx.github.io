@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "de la știre",
-  "sinceNote": "Lângă o știre: variația prețului acțiunii de la știre, față de ultimul preț de închidere dinaintea ei (inclusiv tranzacțiile dinainte de deschidere și de după închidere). Lângă o mișcare mare de preț: mișcarea zilei, dinainte de deschidere sau de după închidere.", "earlyToday": "Astăzi ședința este scurtată: bursele americane se închid la {t} (13:00, ora New Yorkului).", "earlyNext": "{d}: ședință scurtată, bursele americane se închid la {t} (13:00, ora New Yorkului)."
+  "sinceNote": "Lângă o știre: variația prețului acțiunii de la știre, față de ultimul preț de închidere dinaintea ei (inclusiv tranzacțiile dinainte de deschidere și de după închidere). Lângă o mișcare mare de preț: mișcarea zilei, dinainte de deschidere sau de după închidere.", "earlyToday": "Astăzi ședința este scurtată: bursele americane se închid la {t} (13:00, ora New Yorkului).", "earlyNext": "{d}: ședință scurtată, bursele americane se închid la {t} (13:00, ora New Yorkului).", "staleShort": "Prețurile nu se actualizează momentan (ultimele prețuri: {d}).", "stale": "Prețurile nu se actualizează momentan, deoarece furnizorul nostru de prețuri nu răspunde (ultimele prețuri: {d}). Știrile și noile rapoarte continuă să sosească; prețurile și rezumatul pieței vor reveni automat imediat ce furnizorul răspunde din nou."
  },
  "screens": {
   "top": {

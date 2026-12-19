@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "siden nyheden",
-  "sinceNote": "Ved en nyhed: kursændringen siden nyheden, målt fra den seneste lukkekurs før den (handel før åbning og efter lukning medregnet). Ved en stor kursbevægelse: dagens bevægelse, før åbning eller efter lukning.", "earlyToday": "I dag er en forkortet handelsdag: de amerikanske børser lukker kl. {t} (kl. 13 New York-tid).", "earlyNext": "{d}: forkortet handelsdag, de amerikanske børser lukker kl. {t} (kl. 13 New York-tid)."
+  "sinceNote": "Ved en nyhed: kursændringen siden nyheden, målt fra den seneste lukkekurs før den (handel før åbning og efter lukning medregnet). Ved en stor kursbevægelse: dagens bevægelse, før åbning eller efter lukning.", "earlyToday": "I dag er en forkortet handelsdag: de amerikanske børser lukker kl. {t} (kl. 13 New York-tid).", "earlyNext": "{d}: forkortet handelsdag, de amerikanske børser lukker kl. {t} (kl. 13 New York-tid).", "staleShort": "Kurserne opdateres ikke lige nu (seneste kurser: {d}).", "stale": "Kurserne opdateres ikke lige nu, fordi vores kursleverandør ikke svarer (seneste kurser: {d}). Nyheder og nye rapporter kommer fortsat; kurserne og markedsoverblikket vender automatisk tilbage, så snart den svarer igen."
  },
  "screens": {
   "top": {

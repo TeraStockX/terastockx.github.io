@@ -601,6 +601,35 @@ test("Market today: baskets, movers, reports, score changes, new listings and he
   assert.ok(p.stories.every((x) => x.kind === "move" && x.when === "day"));
 });
 
+test("Prices: when they are from, and when they are behind", async () => {
+  const { pricesTime, historyTime, pricesStale, buildPulse } = await import("../scripts/pulse.mjs");
+  // During the session prices taken now are from now; else they are the last session's closing prices.
+  assert.equal(pricesTime(new Date("2026-12-18T15:00:00Z")), "2026-12-18T15:00:00.000Z", "Friday 10:00 New York time");
+  assert.equal(pricesTime(new Date("2026-12-19T17:17:00Z")), "2026-12-18T21:00:00.000Z", "Saturday: Friday's close");
+  assert.equal(pricesTime(new Date("2026-12-21T12:00:00Z")), "2026-12-18T21:00:00.000Z", "Monday before the open");
+  assert.equal(pricesTime(new Date("2026-12-18T14:00:00Z")), "2026-12-17T21:00:00.000Z", "Friday 9:00, before the open");
+  assert.equal(pricesTime(new Date("2026-12-24T17:00:00Z")), "2026-12-24T17:00:00.000Z", "Christmas Eve before the early close");
+  assert.equal(pricesTime(new Date("2026-12-24T19:00:00Z")), "2026-12-24T18:00:00.000Z", "after the 13:00 close");
+  assert.equal(pricesTime(new Date("2026-12-25T15:00:00Z")), "2026-12-24T18:00:00.000Z", "Christmas: the early close");
+  assert.equal(pricesTime(new Date("2026-07-02T21:30:00Z")), "2026-07-02T20:00:00.000Z", "summer time");
+  // Prices from the price histories: the close of the day most histories end on (a tie: the later day).
+  assert.equal(historyTime(["2026-12-16", "2026-12-16", "2026-12-15", null, undefined, "bad"]), "2026-12-16T21:00:00.000Z");
+  assert.equal(historyTime(["2026-12-15", "2026-12-16"]), "2026-12-16T21:00:00.000Z");
+  assert.equal(historyTime([]), null);
+  // Behind: more than an hour older than prices taken now would be.
+  const sat = new Date("2026-12-19T17:17:00Z");
+  assert.equal(pricesStale("2026-12-16T21:00:00.000Z", sat), true, "Wednesday's close on Saturday");
+  assert.equal(pricesStale("2026-12-18T21:00:00.000Z", sat), false, "Friday's close");
+  assert.equal(pricesStale("2026-12-19T00:59:00.000Z", sat), false, "Friday's after-hours trades");
+  const fri = new Date("2026-12-18T16:00:00Z");
+  assert.equal(pricesStale("2026-12-18T15:50:00.000Z", fri), false, "ten minutes during the session");
+  assert.equal(pricesStale("2026-12-18T14:30:00.000Z", fri), true, "90 minutes during the session");
+  assert.equal(pricesStale(null, sat), false, "unknown");
+  // The market summary says so.
+  assert.equal(buildPulse({ rows: [], now: sat, quotesAt: "2026-12-16T21:00:00.000Z" }).quotesStale, true);
+  assert.equal("quotesStale" in buildPulse({ rows: [], now: sat, quotesAt: "2026-12-18T21:00:00.000Z" }), false);
+});
+
 test("Top stories: news of large companies with headlines, pre-market moves, one story per company", async () => {
   const { buildStories } = await import("../scripts/pulse.mjs");
   const now = new Date("2026-11-23T14:20:00Z");

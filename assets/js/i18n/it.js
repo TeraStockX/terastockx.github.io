@@ -392,7 +392,7 @@ export default {
    "ai": "IA"
   },
   "sinceNews": "dalla notizia",
-  "sinceNote": "Accanto a una notizia: la variazione del prezzo dalla notizia, misurata dall'ultima chiusura precedente (compresi gli scambi pre-mercato e after-hours). Accanto a un grande movimento di prezzo: il movimento del giorno, pre-mercato o after-hours.", "earlyToday": "Oggi seduta ridotta: le borse statunitensi chiudono alle {t} (alle 13 ora di New York).", "earlyNext": "{d}: seduta ridotta, le borse statunitensi chiudono alle {t} (alle 13 ora di New York)."
+  "sinceNote": "Accanto a una notizia: la variazione del prezzo dalla notizia, misurata dall'ultima chiusura precedente (compresi gli scambi pre-mercato e after-hours). Accanto a un grande movimento di prezzo: il movimento del giorno, pre-mercato o after-hours.", "earlyToday": "Oggi seduta ridotta: le borse statunitensi chiudono alle {t} (alle 13 ora di New York).", "earlyNext": "{d}: seduta ridotta, le borse statunitensi chiudono alle {t} (alle 13 ora di New York).", "staleShort": "I prezzi al momento non si aggiornano (ultimi prezzi: {d}).", "stale": "I prezzi al momento non si aggiornano perché il nostro fornitore dei prezzi non risponde (ultimi prezzi: {d}). Notizie e nuovi rapporti continuano ad arrivare; i prezzi e il riepilogo del mercato torneranno automaticamente non appena risponderà di nuovo."
  },
  "screens": {
   "top": {

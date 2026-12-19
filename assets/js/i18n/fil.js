@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "mula sa balita",
-  "sinceNote": "Katabi ng balita: ang pagbabago ng presyo ng share mula sa balita, mula sa huling closing bago nito (kasama ang kalakalan sa pre-market at after hours). Katabi ng malaking galaw ng presyo: ang galaw sa araw, sa pre-market o sa after hours.", "earlyToday": "Pinaikling sesyon ngayon: magsasara ang mga stock exchange sa US nang {t} (1 p.m. oras sa New York).", "earlyNext": "{d}: pinaikling sesyon, magsasara ang mga stock exchange sa US nang {t} (1 p.m. oras sa New York)."
+  "sinceNote": "Katabi ng balita: ang pagbabago ng presyo ng share mula sa balita, mula sa huling closing bago nito (kasama ang kalakalan sa pre-market at after hours). Katabi ng malaking galaw ng presyo: ang galaw sa araw, sa pre-market o sa after hours.", "earlyToday": "Pinaikling sesyon ngayon: magsasara ang mga stock exchange sa US nang {t} (1 p.m. oras sa New York).", "earlyNext": "{d}: pinaikling sesyon, magsasara ang mga stock exchange sa US nang {t} (1 p.m. oras sa New York).", "staleShort": "Hindi naa-update ang mga presyo sa ngayon (pinakahuling presyo: {d}).", "stale": "Hindi naa-update ang mga presyo sa ngayon dahil hindi tumutugon ang aming provider ng presyo (pinakahuling presyo: {d}). Patuloy na dumarating ang mga balita at bagong ulat; awtomatikong babalik ang mga presyo at ang buod ng merkado kapag tumugon na itong muli."
  },
  "screens": {
   "top": {

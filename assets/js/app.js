@@ -708,6 +708,9 @@ function newsWhen(iso, { clock = true, lower = false } = {}) {
   return `${word} ${ltr(d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }))}`;
 }
 
+// When the prices are from, while they are behind ("yesterday 22:00", "Dec 16, 2026").
+const pricesWhen = (p) => newsWhen(p.quotesAt, { lower: true });
+
 const LIST_COLS = [
   { key: "overall", label: () => t("ui.overallScore") },
   { key: "profitability", cls: "col-xl" },
@@ -1230,8 +1233,9 @@ function homePulse(p) {
     return `<a class="hp-story" href="#/c/${encodeURIComponent(s.t)}" title="${esc(`${t(`pulse.kind.${s.kind}`)}${s.title ? `: ${s.title}` : ""}`)}"><b>${esc(s.t)}</b>${m ? `${chg(m.v)}<span class="hp-when">${esc(m.label)}</span><span class="hp-when" aria-hidden="true">·</span>` : ""}<span class="hp-kind">${esc(t(`pulse.kind.${s.kind}`))}${s.kind !== "move" && (s.at || s.date) ? ` (${esc(newsWhen(s.at || `${s.date}T12:00:00`, { clock: false, lower: true }))})` : ""}</span></a>`;
   });
   if (!market.length && !stories.length) return "";
-  // At the weekend and on holidays: why there is no new news; a shortened session today or on the next trading day.
-  const note = [dayNote(p, { short: true }), earlyNote(p)].filter(Boolean).join(" ");
+  // At the weekend and on holidays: why there is no new news; a shortened session today or on the next trading day;
+  // since when the prices have not updated, while the price source does not answer.
+  const note = [dayNote(p, { short: true }), earlyNote(p), p.quotesStale ? t("pulse.staleShort", { d: pricesWhen(p) }) : ""].filter(Boolean).join(" ");
   // Before the open the pre-market changes are shown; when the market is closed, the last session's.
   const session = pre ? t("pulse.when.pre") : p.session === "closed" ? t("pulse.when.last") : "";
   return `<div class="glass home-pulse">
@@ -1258,7 +1262,7 @@ function pulseTable(title, list, head, extra, first = 5) {
 
 // The market: indices, themes and sectors in a small space, then the biggest moves.
 function marketView(p) {
-  if (!p || !(p.indices?.length || p.themes?.length || p.gainers?.length)) return `<div class="glass empty small">${esc(t("pulse.notYet"))}</div>`;
+  if (!p || !(p.indices?.length || p.themes?.length || p.gainers?.length)) return `<div class="glass empty small">${esc(p?.quotesStale ? t("pulse.stale", { d: pricesWhen(p) }) : t("pulse.notYet"))}</div>`;
   const pct1 = (v) => ltr(`${v > 0 ? "+" : ""}${num(v, 1)}%`);
   const themes = (p.themes || []).map((x) => `<span class="theme-chip" title="${esc(t("pulse.bestWorst", { b: `${x.best.t} ${pct1(x.best.dc)}`, w: `${x.worst.t} ${pct1(x.worst.dc)}` }))}">${esc(t(`pulse.themes.${x.id}`))} ${dayChange(x.change)}</span>`).join("");
   const maxAbs = Math.max(0.5, ...(p.sectors || []).map((x) => Math.abs(x.change)));
@@ -1266,7 +1270,7 @@ function marketView(p) {
   return `
     <div class="pulse-head news-sec">
       <h2 class="section-title" style="margin:0">${esc(t("ui.marketToday"))}</h2>
-      <span class="small muted">${esc(t("pulse.asOfShort", { d: updatedWhen(p.quotesAt || p.generated, { lower: true }) }))}</span>
+      <span class="small muted">${esc(p.quotesStale ? t("pulse.staleShort", { d: pricesWhen(p) }) : t("pulse.asOfShort", { d: updatedWhen(p.quotesAt || p.generated, { lower: true }) }))}</span>
     </div>
     ${p.session === "pre" ? `<p class="glass session-note small">${esc(t("pulse.preNote", { d: p.prevDay ? date(p.prevDay) : "–" }))}</p>` : p.session === "post" ? `<p class="glass session-note small">${esc(t("pulse.postNote"))}</p>` : ""}
     <div class="theme-chips">${(p.indices || []).filter((e) => isNum(e.dc) || isNum(e.xc)).map((e) => `<span class="theme-chip index" title="${esc(`${e.t} · ${fmt(e.px, "usd")}`)}">${esc(INDEX_NAMES[e.t] || e.t)} ${dayChange(e.dc)}${isNum(e.xc) && e.xs ? `<span class="small muted">${esc(t(`pulse.when.${e.xs === "post" && p.session === "closed" ? "lastPost" : e.xs}`))}</span>${dayChange(e.xc)}` : ""}</span>`).join("")}${themes}</div>
@@ -1284,7 +1288,7 @@ function moreMarketView(p) {
       ${pulseTable(t("pulse.scoreMoves"), p.scoreMoves || [], t("ui.colChangeFy"), (r) => `${changePill(r.d1)} <span class="small muted">→ ${r.o ?? "–"}</span>`)}
       ${pulseTable(t("pulse.newListings"), p.newListings || [], t("pulse.listed"), (r) => `<span class="small">${esc(r.fs ? date(r.fs) : r.ipo ? String(r.ipo) : "–")}</span>`)}
     </div>
-    <p class="small muted">${esc(t("pulse.note"))} ${esc(t("pulse.asOf", { d: updatedWhen(p.quotesAt || p.generated, { lower: true }) }))}</p>`;
+    <p class="small muted">${esc(t("pulse.note"))} ${esc(p.quotesStale ? t("pulse.staleShort", { d: pricesWhen(p) }) : t("pulse.asOf", { d: updatedWhen(p.quotesAt || p.generated, { lower: true }) }))}</p>`;
 }
 
 // A listed company without an annual report yet (e.g. a recent IPO): what is known so far.
@@ -2174,7 +2178,7 @@ let pfRbOpen = false;
 async function renderPortfolio(prefill = "") {
   document.title = `${t("ui.navPortfolio")} | TeraStockX`;
   app.innerHTML = `<div class="skeleton"></div>`;
-  const [idx, etfs, ucits, fx] = await Promise.all([loadIndex(), loadEtfs(), loadUcits(), loadFx()]);
+  const [idx, etfs, ucits, fx, pulse] = await Promise.all([loadIndex(), loadEtfs(), loadUcits(), loadFx(), loadPulse()]);
   const rows = new Map(idx.companies.map((c) => [c.t, c]));
   for (const e of etfs.etfs || []) if (!rows.has(e.t)) rows.set(e.t, { ...e, etf: true, cur: "USD" });
   // European ETFs trade in pounds or euros: their price is converted to dollars for the totals.
@@ -2265,7 +2269,7 @@ async function renderPortfolio(prefill = "") {
       <div class="pf-sel-tools"><button type="button" class="btn" id="pf-sel">${PF_ICONS.check}<span>${esc(t("ui.pfSelect"))}</span></button>
         <span class="pf-sel-on" id="pf-sel-on" hidden><button type="button" class="btn" id="pf-sel-all" aria-pressed="false">${esc(t("ui.pfSelectAll"))}</button><button type="button" class="btn pf-sel-del" id="pf-sel-del" disabled>${esc(t("ui.pfDeleteSel", { n: 0 }))}</button><button type="button" class="btn btn-primary" id="pf-sel-done">${esc(t("ui.pfDone"))}</button></span></div></div>
     <div class="glass pf-hold">${head}${p.positions.map(holding).join("")}</div>
-    <p class="small muted" style="margin-top:12px">${esc(t("ui.pfNote", { d: updatedWhen(idx.generated, { lower: true }), c: cur }))}${p.etfWeight > 0 ? ` ${esc(t("ui.etfNote"))}` : ""} ${esc(t("ui.pfGainNote"))}</p>
+    <p class="small muted" style="margin-top:12px">${pulse?.quotesStale ? `${esc(t("pulse.staleShort", { d: pricesWhen(pulse) }))} ` : ""}${esc(t("ui.pfNote", { d: updatedWhen(idx.generated, { lower: true }), c: cur }))}${p.etfWeight > 0 ? ` ${esc(t("ui.etfNote"))}` : ""} ${esc(t("ui.pfGainNote"))}</p>
     ${p.missingYield.length ? `<div class="notice" style="margin-top:10px"><span>ℹ️</span><span>${esc(t("ui.etfYieldMissing", { list: p.missingYield.map(dispT).join(", ") }))}</span></div>` : ""}
     <h2 class="section-title">${esc(t("ui.pfHistTitle"))}</h2>
     <div class="pf-move" id="pf-move">

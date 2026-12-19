@@ -392,7 +392,7 @@ export default {
    "ai": "IA"
   },
   "sinceNews": "desde a notícia",
-  "sinceNote": "Ao lado de uma notícia: a variação da cotação desde a notícia, medida a partir do último fechamento anterior a ela (incluindo pré-mercado e after-market). Ao lado de uma grande variação de preço: a variação do dia, do pré-mercado ou do after-market.", "earlyToday": "Hoje o pregão é mais curto: as bolsas dos EUA fecham às {t} (13h no horário de Nova York).", "earlyNext": "{d}: pregão mais curto, as bolsas dos EUA fecham às {t} (13h no horário de Nova York)."
+  "sinceNote": "Ao lado de uma notícia: a variação da cotação desde a notícia, medida a partir do último fechamento anterior a ela (incluindo pré-mercado e after-market). Ao lado de uma grande variação de preço: a variação do dia, do pré-mercado ou do after-market.", "earlyToday": "Hoje o pregão é mais curto: as bolsas dos EUA fecham às {t} (13h no horário de Nova York).", "earlyNext": "{d}: pregão mais curto, as bolsas dos EUA fecham às {t} (13h no horário de Nova York).", "staleShort": "Os preços não estão sendo atualizados no momento (últimos preços: {d}).", "stale": "Os preços não estão sendo atualizados no momento porque nosso provedor de preços não está respondendo (últimos preços: {d}). As notícias e os novos relatórios continuam chegando; os preços e o resumo do mercado voltarão automaticamente assim que ele responder novamente."
  },
  "screens": {
   "top": {

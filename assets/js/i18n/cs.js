@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "od zprávy",
-  "sinceNote": "U zprávy: změna ceny akcie od zprávy, měřená od poslední uzavírací ceny před ní (včetně obchodů před otevřením a po uzavření). U velkého cenového pohybu: pohyb za den, před otevřením nebo po uzavření.", "earlyToday": "Dnes zkrácené obchodování: americké burzy zavírají v {t} (ve 13:00 newyorského času).", "earlyNext": "{d}: zkrácené obchodování, americké burzy zavírají v {t} (ve 13:00 newyorského času)."
+  "sinceNote": "U zprávy: změna ceny akcie od zprávy, měřená od poslední uzavírací ceny před ní (včetně obchodů před otevřením a po uzavření). U velkého cenového pohybu: pohyb za den, před otevřením nebo po uzavření.", "earlyToday": "Dnes zkrácené obchodování: americké burzy zavírají v {t} (ve 13:00 newyorského času).", "earlyNext": "{d}: zkrácené obchodování, americké burzy zavírají v {t} (ve 13:00 newyorského času).", "staleShort": "Ceny se momentálně neaktualizují (poslední ceny: {d}).", "stale": "Ceny se momentálně neaktualizují, protože náš poskytovatel cen neodpovídá (poslední ceny: {d}). Zprávy a nové výkazy dále přicházejí; ceny a přehled trhu se automaticky vrátí, jakmile poskytovatel znovu odpoví."
  },
  "screens": {
   "top": {

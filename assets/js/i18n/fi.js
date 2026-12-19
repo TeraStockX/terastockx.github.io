@@ -392,7 +392,7 @@ export default {
    "ai": "Tekoäly"
   },
   "sinceNews": "uutisen jälkeen",
-  "sinceNote": "Uutisen vieressä: osakekurssin muutos uutisen jälkeen, laskettuna viimeisimmästä uutista edeltävästä päätöskurssista (kaupankäynti ennen avausta ja jälkimarkkinoilla mukaan lukien). Suuren kurssiliikkeen vieressä: päivän liike, ennen avausta tai jälkimarkkinoilla.", "earlyToday": "Tänään on lyhennetty kauppapäivä: Yhdysvaltain pörssit sulkeutuvat klo {t} (klo 13 New Yorkin aikaa).", "earlyNext": "{d}: lyhennetty kauppapäivä, Yhdysvaltain pörssit sulkeutuvat klo {t} (klo 13 New Yorkin aikaa)."
+  "sinceNote": "Uutisen vieressä: osakekurssin muutos uutisen jälkeen, laskettuna viimeisimmästä uutista edeltävästä päätöskurssista (kaupankäynti ennen avausta ja jälkimarkkinoilla mukaan lukien). Suuren kurssiliikkeen vieressä: päivän liike, ennen avausta tai jälkimarkkinoilla.", "earlyToday": "Tänään on lyhennetty kauppapäivä: Yhdysvaltain pörssit sulkeutuvat klo {t} (klo 13 New Yorkin aikaa).", "earlyNext": "{d}: lyhennetty kauppapäivä, Yhdysvaltain pörssit sulkeutuvat klo {t} (klo 13 New Yorkin aikaa).", "staleShort": "Hinnat eivät päivity tällä hetkellä (viimeisimmät hinnat: {d}).", "stale": "Hinnat eivät päivity tällä hetkellä, koska hintatietojen toimittajamme ei vastaa (viimeisimmät hinnat: {d}). Uutiset ja uudet raportit tulevat edelleen; hinnat ja markkinakatsaus palaavat automaattisesti heti, kun toimittaja vastaa taas."
  },
  "screens": {
   "top": {

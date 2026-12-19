@@ -392,7 +392,7 @@ export default {
    "ai": "AI"
   },
   "sinceNews": "od publikacji",
-  "sinceNote": "Przy wiadomości: zmiana kursu od publikacji, liczona od ostatniego kursu zamknięcia przed nią (z handlem przed sesją i po sesji). Przy dużym ruchu kursu: ruch z danego dnia, przed sesją lub po sesji.", "earlyToday": "Dziś skrócona sesja: giełdy w USA zamykają się o {t} (o 13:00 czasu nowojorskiego).", "earlyNext": "{d}: skrócona sesja, giełdy w USA zamykają się o {t} (o 13:00 czasu nowojorskiego)."
+  "sinceNote": "Przy wiadomości: zmiana kursu od publikacji, liczona od ostatniego kursu zamknięcia przed nią (z handlem przed sesją i po sesji). Przy dużym ruchu kursu: ruch z danego dnia, przed sesją lub po sesji.", "earlyToday": "Dziś skrócona sesja: giełdy w USA zamykają się o {t} (o 13:00 czasu nowojorskiego).", "earlyNext": "{d}: skrócona sesja, giełdy w USA zamykają się o {t} (o 13:00 czasu nowojorskiego).", "staleShort": "Kursy nie są obecnie aktualizowane (ostatnie kursy: {d}).", "stale": "Kursy nie są obecnie aktualizowane, ponieważ nasz dostawca notowań nie odpowiada (ostatnie kursy: {d}). Wiadomości i nowe raporty nadal napływają; kursy i podsumowanie rynku wrócą automatycznie, gdy tylko dostawca znów odpowie."
  },
  "screens": {
   "top": {
